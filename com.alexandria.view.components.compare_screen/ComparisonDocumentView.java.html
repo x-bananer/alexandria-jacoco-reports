@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComparisonDocumentView.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.compare_screen</a> &gt; <span class="el_source">ComparisonDocumentView.java</span></div><h1>ComparisonDocumentView.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.compare_screen;
+
+import com.alexandria.model.FileType;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.analysis.SearchMatch;
+import com.alexandria.view.components.shared.document.DocumentView;
+
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.control.OverrunStyle;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+import java.nio.file.Path;
+import java.util.List;
+
+public class ComparisonDocumentView extends VBox {
+
+<span class="fc" id="L22">    private final DocumentView documentA = new DocumentView();</span>
+<span class="fc" id="L23">    private final DocumentView documentB = new DocumentView();</span>
+
+<span class="fc" id="L25">    private final Label documentAName = new Label();</span>
+<span class="fc" id="L26">    private final Label documentBName = new Label();</span>
+<span class="fc" id="L27">    private final Label typeLabelA = new Label();</span>
+<span class="fc" id="L28">    private final Label typeLabelB = new Label();</span>
+
+<span class="fc" id="L30">    private boolean loadedA = false;</span>
+<span class="fc" id="L31">    private boolean loadedB = false;</span>
+
+<span class="fc" id="L33">    public ComparisonDocumentView() {</span>
+<span class="fc" id="L34">        getStyleClass().add(&quot;comparison-document-view&quot;);</span>
+
+<span class="fc" id="L36">        setSpacing(0);</span>
+<span class="fc" id="L37">        setMinSize(0, 0);</span>
+<span class="fc" id="L38">        setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);</span>
+
+        // Comparison is read-only: no text selection and no citation/annotation popup.
+<span class="fc" id="L41">        documentA.setSelectionEnabled(false);</span>
+<span class="fc" id="L42">        documentB.setSelectionEnabled(false);</span>
+
+<span class="fc" id="L44">        DocumentView rowA = buildDocumentRow(typeLabelA, documentAName, documentA, &quot;comparison-document-a&quot;);</span>
+<span class="fc" id="L45">        DocumentView rowB = buildDocumentRow(typeLabelB, documentBName, documentB, &quot;comparison-document-b&quot;);</span>
+
+<span class="fc" id="L47">        rowA.setPrefHeight(0);</span>
+<span class="fc" id="L48">        rowB.setPrefHeight(0);</span>
+
+<span class="fc" id="L50">        VBox.setVgrow(rowA, Priority.ALWAYS);</span>
+<span class="fc" id="L51">        VBox.setVgrow(rowB, Priority.ALWAYS);</span>
+
+<span class="fc" id="L53">        getChildren().addAll(rowA, rowB);</span>
+
+<span class="fc" id="L55">        refreshText();</span>
+<span class="fc" id="L56">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+<span class="fc" id="L57">    }</span>
+
+    public void refreshText() {
+<span class="fc" id="L60">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L61">        typeLabelA.setText(i18n.get(&quot;compare.documentA&quot;));</span>
+<span class="fc" id="L62">        typeLabelB.setText(i18n.get(&quot;compare.documentB&quot;));</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (!loadedA) {</span>
+<span class="fc" id="L64">            documentAName.setText(i18n.get(&quot;compare.noDocumentLoaded&quot;));</span>
+        }
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (!loadedB) {</span>
+<span class="fc" id="L67">            documentBName.setText(i18n.get(&quot;compare.noDocumentLoaded&quot;));</span>
+        }
+<span class="fc" id="L69">    }</span>
+
+    private DocumentView buildDocumentRow(
+            Label typeLabel,
+            Label fileNameLabel,
+            DocumentView documentView,
+            String styleClass) {
+
+<span class="fc" id="L77">        typeLabel.getStyleClass().addAll(&quot;heading-sm&quot;, &quot;comparison-document-label&quot;);</span>
+<span class="fc" id="L78">        typeLabel.setMinWidth(Label.USE_PREF_SIZE);</span>
+
+<span class="fc" id="L80">        fileNameLabel.getStyleClass().addAll(&quot;text-muted&quot;, &quot;comparison-document-name&quot;);</span>
+<span class="fc" id="L81">        fileNameLabel.setTextOverrun(OverrunStyle.CENTER_ELLIPSIS);</span>
+<span class="fc" id="L82">        fileNameLabel.setMinWidth(0);</span>
+<span class="fc" id="L83">        fileNameLabel.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="fc" id="L85">        HBox label = new HBox(6, typeLabel, fileNameLabel);</span>
+<span class="fc" id="L86">        label.getStyleClass().add(&quot;comparison-document-tag&quot;);</span>
+<span class="fc" id="L87">        label.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="fc" id="L88">        label.setMinWidth(0);</span>
+<span class="fc" id="L89">        label.setMaxWidth(Region.USE_PREF_SIZE);</span>
+
+        // The &quot;Doc A / Doc B&quot; tag lives in the pagination/zoom toolbar.
+<span class="fc" id="L92">        documentView.setToolbarTrailing(label);</span>
+<span class="fc" id="L93">        documentView.getStyleClass().add(styleClass);</span>
+<span class="fc" id="L94">        return documentView;</span>
+    }
+
+    public void loadDocuments(
+            String contentA, FileType fileTypeA, Path sourcePathA,
+            String contentB, FileType fileTypeB, Path sourcePathB) {
+
+<span class="nc" id="L101">        loadedA = true;</span>
+<span class="nc" id="L102">        loadedB = true;</span>
+<span class="nc" id="L103">        documentA.loadDocument(contentA, fileTypeA, sourcePathA);</span>
+<span class="nc" id="L104">        documentB.loadDocument(contentB, fileTypeB, sourcePathB);</span>
+<span class="nc" id="L105">    }</span>
+
+    public void setDocumentNames(String nameA, String nameB) {
+<span class="nc" id="L108">        setDocumentName(documentAName, nameA);</span>
+<span class="nc" id="L109">        setDocumentName(documentBName, nameB);</span>
+<span class="nc" id="L110">    }</span>
+
+    private void setDocumentName(Label label, String name) {
+<span class="nc" id="L113">        label.setText(name);</span>
+<span class="nc" id="L114">        label.setTooltip(new Tooltip(name));</span>
+<span class="nc" id="L115">    }</span>
+
+    public void clear() {
+<span class="nc" id="L118">        loadedA = false;</span>
+<span class="nc" id="L119">        loadedB = false;</span>
+<span class="nc" id="L120">        documentA.dispose();</span>
+<span class="nc" id="L121">        documentB.dispose();</span>
+<span class="nc" id="L122">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L123">        documentAName.setText(i18n.get(&quot;compare.noDocumentLoaded&quot;));</span>
+<span class="nc" id="L124">        documentAName.setTooltip(null);</span>
+<span class="nc" id="L125">        documentBName.setText(i18n.get(&quot;compare.noDocumentLoaded&quot;));</span>
+<span class="nc" id="L126">        documentBName.setTooltip(null);</span>
+<span class="nc" id="L127">    }</span>
+
+    public void dispose() {
+<span class="nc" id="L130">        clear();</span>
+<span class="nc" id="L131">    }</span>
+
+    public void showSearchMatchesA(List&lt;SearchMatch&gt; matches, int activeIndex) {
+<span class="nc" id="L134">        documentA.showSearchMatches(matches, activeIndex);</span>
+<span class="nc" id="L135">    }</span>
+
+    public void showSearchMatchesB(List&lt;SearchMatch&gt; matches, int activeIndex) {
+<span class="nc" id="L138">        documentB.showSearchMatches(matches, activeIndex);</span>
+<span class="nc" id="L139">    }</span>
+
+    public void clearSearchHighlights() {
+<span class="nc" id="L142">        documentA.clearSearchHighlights();</span>
+<span class="nc" id="L143">        documentB.clearSearchHighlights();</span>
+<span class="nc" id="L144">    }</span>
+
+    public void clearSearchHighlightsA() {
+<span class="nc" id="L147">        documentA.clearSearchHighlights();</span>
+<span class="nc" id="L148">    }</span>
+
+    public void clearSearchHighlightsB() {
+<span class="nc" id="L151">        documentB.clearSearchHighlights();</span>
+<span class="nc" id="L152">    }</span>
+
+    public void goToPageA(Integer page, Integer paragraph) {
+<span class="nc" id="L155">        documentA.goToPage(page, paragraph);</span>
+<span class="nc" id="L156">    }</span>
+
+    public void goToPageB(Integer page, Integer paragraph) {
+<span class="nc" id="L159">        documentB.goToPage(page, paragraph);</span>
+<span class="nc" id="L160">    }</span>
+
+    public DocumentView getDocumentA() {
+<span class="nc" id="L163">        return documentA;</span>
+    }
+
+    public DocumentView getDocumentB() {
+<span class="nc" id="L167">        return documentB;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

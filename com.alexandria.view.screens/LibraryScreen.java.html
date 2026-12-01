@@ -1,0 +1,391 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LibraryScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.screens</a> &gt; <span class="el_source">LibraryScreen.java</span></div><h1>LibraryScreen.java</h1><pre class="source lang-java linenums">package com.alexandria.view.screens;
+
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+import org.kordamp.ikonli.javafx.FontIcon;
+
+import com.alexandria.model.Text;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.view.components.shared.Card;
+import com.alexandria.view.components.shared.EmptyState;
+import com.alexandria.view.components.shared.SearchInput;
+import com.alexandria.view.components.shared.modal.ConfirmationAlert;
+import com.alexandria.view.components.shared.modal.Modal;
+import com.alexandria.view.components.library_screen.ComparisonTextModal;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+public class LibraryScreen extends StackPane {
+
+<span class="fc" id="L32">    private final SearchInput searchInput = new SearchInput(LocalizationService.getInstance().get(&quot;library.search&quot;));</span>
+<span class="fc" id="L33">    private final FlowPane cardsPane = new FlowPane(16, 16);</span>
+<span class="fc" id="L34">    private final StackPane contentArea = new StackPane();</span>
+<span class="fc" id="L35">    private final BorderPane libraryLayout = new BorderPane();</span>
+<span class="fc" id="L36">    private final VBox libraryBody = buildBody();</span>
+<span class="fc" id="L37">    private final Modal modal = new Modal();</span>
+<span class="fc" id="L38">    private final ComparisonTextModal comparisonTextModal = new ComparisonTextModal();</span>
+<span class="fc" id="L39">    private final HBox filterBar = new HBox(8);</span>
+<span class="fc" id="L40">    private final Label title = new Label();</span>
+<span class="fc" id="L41">    private final Label subtitle = new Label();</span>
+<span class="fc" id="L42">    private String activeFilter = &quot;ALL&quot;;</span>
+
+<span class="fc" id="L44">    private List&lt;Text&gt; texts = List.of();</span>
+
+<span class="pc" id="L46">    private Consumer&lt;Text&gt; onOpenInAnalysis = text -&gt; {};</span>
+<span class="pc" id="L47">    private BiConsumer&lt;Text, Text&gt; onCompare = (firstText, secondText) -&gt; {};</span>
+<span class="pc" id="L48">    private Consumer&lt;Text&gt; onAddNewComparisonText = text -&gt; {};</span>
+<span class="pc" id="L49">    private Consumer&lt;Integer&gt; onDeleteText = id -&gt; {};</span>
+<span class="pc" id="L50">    private Runnable onNewProject = () -&gt; {};</span>
+<span class="pc" id="L51">    private Runnable onShown = () -&gt; {};</span>
+
+<span class="fc" id="L53">    public LibraryScreen() {</span>
+<span class="fc" id="L54">        getStyleClass().add(&quot;content-screen&quot;);</span>
+<span class="fc" id="L55">        searchInput.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="fc" id="L57">        updateFilterButtons();</span>
+<span class="fc" id="L58">        libraryLayout.setTop(buildHeader());</span>
+<span class="fc" id="L59">        libraryLayout.setCenter(libraryBody);</span>
+<span class="fc" id="L60">        libraryLayout.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);</span>
+
+<span class="fc" id="L62">        getChildren().addAll(libraryLayout, modal);</span>
+<span class="fc" id="L63">        StackPane.setAlignment(libraryLayout, Pos.CENTER);</span>
+<span class="fc" id="L64">        StackPane.setAlignment(modal, Pos.CENTER);</span>
+<span class="fc" id="L65">        modal.prefWidthProperty().bind(widthProperty());</span>
+<span class="fc" id="L66">        modal.prefHeightProperty().bind(heightProperty());</span>
+
+<span class="fc" id="L68">        configureActions();</span>
+<span class="fc" id="L69">        comparisonTextModal.setOnCompare((firstText, secondText) -&gt; {</span>
+<span class="fc" id="L70">            modal.hide();</span>
+<span class="fc" id="L71">            onCompare.accept(firstText, secondText);</span>
+<span class="fc" id="L72">        });</span>
+<span class="fc" id="L73">        comparisonTextModal.setOnCancel(modal::hide);</span>
+<span class="fc" id="L74">        comparisonTextModal.setOnAddNewText(firstText -&gt; {</span>
+<span class="nc" id="L75">            modal.hide();</span>
+<span class="nc" id="L76">            onAddNewComparisonText.accept(firstText);</span>
+<span class="nc" id="L77">        });</span>
+<span class="fc" id="L78">        refreshText();</span>
+<span class="pc" id="L79">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+
+        // Refresh when router mounts screen into active scene
+<span class="fc" id="L82">        sceneProperty().addListener((observable, oldScene, newScene) -&gt; {</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            if (newScene != null) {</span>
+<span class="nc" id="L84">                onShown.run();</span>
+            }
+<span class="nc" id="L86">        });</span>
+
+<span class="fc" id="L88">        parentProperty().addListener((observable, oldParent, newParent) -&gt; {</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if (newParent != null) {</span>
+<span class="nc" id="L90">                onShown.run();</span>
+            }
+<span class="nc" id="L92">        });</span>
+<span class="fc" id="L93">    }</span>
+
+    public void refreshText() {
+<span class="fc" id="L96">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L97">        title.setText(i18n.get(&quot;library&quot;));</span>
+<span class="fc" id="L98">        subtitle.setText(i18n.get(&quot;library.subtitle&quot;));</span>
+<span class="fc" id="L99">        searchInput.setPromptText(i18n.get(&quot;library.search&quot;));</span>
+<span class="fc" id="L100">        updateFilterButtons();</span>
+<span class="fc" id="L101">        showTexts();</span>
+<span class="fc" id="L102">    }</span>
+
+    private VBox buildHeader() {
+<span class="fc" id="L105">        title.setText(LocalizationService.getInstance().get(&quot;library&quot;));</span>
+<span class="fc" id="L106">        title.getStyleClass().add(&quot;heading-xl&quot;);</span>
+
+<span class="fc" id="L108">        subtitle.setText(LocalizationService.getInstance().get(&quot;library.subtitle&quot;));</span>
+<span class="fc" id="L109">        subtitle.getStyleClass().addAll(&quot;text-muted&quot;, &quot;archive-subtitle&quot;);</span>
+
+<span class="fc" id="L111">        VBox header = new VBox(10, title, subtitle, filterBar);</span>
+<span class="fc" id="L112">        header.getStyleClass().add(&quot;content-screen-header&quot;);</span>
+<span class="fc" id="L113">        return header;</span>
+    }
+
+    private void updateFilterButtons() {
+<span class="fc" id="L117">        filterBar.getChildren().clear();</span>
+<span class="fc" id="L118">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L119">        String[][] filterDefs = {</span>
+<span class="fc" id="L120">            {&quot;ALL&quot;, i18n.get(&quot;all&quot;)},</span>
+<span class="fc" id="L121">            {&quot;PDF&quot;, i18n.get(&quot;pdf&quot;)},</span>
+<span class="fc" id="L122">            {&quot;TXT&quot;, i18n.get(&quot;txt&quot;)},</span>
+<span class="fc" id="L123">            {&quot;MANUAL&quot;, i18n.get(&quot;manual&quot;)}</span>
+        };
+
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        for (String[] def : filterDefs) {</span>
+<span class="fc" id="L127">            String filterKey = def[0];</span>
+<span class="fc" id="L128">            String filterLabel = def[1];</span>
+<span class="fc" id="L129">            Button btn = new Button(filterLabel);</span>
+<span class="fc" id="L130">            btn.getStyleClass().add(&quot;button&quot;);</span>
+
+<span class="fc bfc" id="L132" title="All 2 branches covered.">            if (filterKey.equals(activeFilter)) {</span>
+<span class="fc" id="L133">                btn.getStyleClass().add(&quot;primary&quot;);</span>
+            } else {
+<span class="fc" id="L135">                btn.getStyleClass().add(&quot;secondary&quot;);</span>
+            }
+
+<span class="fc" id="L138">            btn.setOnAction(e -&gt; {</span>
+<span class="nc" id="L139">                activeFilter = filterKey;</span>
+<span class="nc" id="L140">                updateFilterButtons();</span>
+<span class="nc" id="L141">                showTexts();</span>
+<span class="nc" id="L142">            });</span>
+<span class="fc" id="L143">            filterBar.getChildren().add(btn);</span>
+        }
+<span class="fc" id="L145">    }</span>
+
+    private VBox buildBody() {
+<span class="fc" id="L148">        VBox body = new VBox(contentArea);</span>
+<span class="fc" id="L149">        body.getStyleClass().add(&quot;content-screen-body&quot;);</span>
+<span class="fc" id="L150">        VBox.setVgrow(contentArea, Priority.ALWAYS);</span>
+<span class="fc" id="L151">        return body;</span>
+    }
+
+    private void configureActions() {
+<span class="fc" id="L155">        searchInput.textProperty().addListener((observable, oldText, newText) -&gt; {</span>
+<span class="fc" id="L156">            showTexts();</span>
+<span class="fc" id="L157">        });</span>
+<span class="fc" id="L158">    }</span>
+
+    public void setOnOpenInAnalysis(Consumer&lt;Text&gt; handler) {
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        if (handler != null) {</span>
+<span class="nc" id="L162">            onOpenInAnalysis = handler;</span>
+        }
+<span class="nc" id="L164">    }</span>
+
+    public void setOnCompare(BiConsumer&lt;Text, Text&gt; handler) {
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">        if (handler != null) {</span>
+<span class="fc" id="L168">            onCompare = handler;</span>
+        }
+<span class="fc" id="L170">    }</span>
+
+    public void setOnAddNewComparisonText(Consumer&lt;Text&gt; handler) {
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        if (handler != null) {</span>
+<span class="nc" id="L174">            onAddNewComparisonText = handler;</span>
+        }
+<span class="nc" id="L176">    }</span>
+
+    public void setOnDeleteText(Consumer&lt;Integer&gt; handler) {
+<span class="nc bnc" id="L179" title="All 2 branches missed.">        if (handler != null) {</span>
+<span class="nc" id="L180">            onDeleteText = handler;</span>
+        }
+<span class="nc" id="L182">    }</span>
+
+    public void setOnNewProject(Runnable handler) {
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">        if (handler != null) {</span>
+<span class="fc" id="L186">            onNewProject = handler;</span>
+        }
+<span class="fc" id="L188">    }</span>
+
+    public void setOnShown(Runnable handler) {
+<span class="nc bnc" id="L191" title="All 2 branches missed.">        if (handler != null) {</span>
+<span class="nc" id="L192">            onShown = handler;</span>
+        }
+<span class="nc" id="L194">    }</span>
+
+    public void showSignInMessage() {
+<span class="fc" id="L197">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L198">        EmptyState emptyState = new EmptyState(</span>
+<span class="fc" id="L199">                i18n.get(&quot;library.signInTitle&quot;),</span>
+<span class="fc" id="L200">                i18n.get(&quot;library.signInSubtitle&quot;));</span>
+<span class="fc" id="L201">        libraryLayout.setCenter(emptyState);</span>
+<span class="fc" id="L202">        BorderPane.setAlignment(emptyState, Pos.CENTER);</span>
+<span class="fc" id="L203">    }</span>
+
+    public void setTexts(List&lt;Text&gt; texts) {
+<span class="fc" id="L206">        this.texts = List.of();</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">        if (texts != null) {</span>
+<span class="fc" id="L208">            this.texts = List.copyOf(texts);</span>
+        }
+<span class="fc" id="L210">        showTexts();</span>
+<span class="fc" id="L211">    }</span>
+
+    private void showTexts() {
+<span class="fc" id="L214">        libraryLayout.setCenter(libraryBody);</span>
+<span class="fc" id="L215">        cardsPane.getChildren().clear();</span>
+
+<span class="fc bfc" id="L217" title="All 2 branches covered.">        boolean searching = !searchInput.getText().isBlank();</span>
+
+<span class="fc" id="L219">        List&lt;Text&gt; visibleTexts = texts.stream()</span>
+<span class="pc bpc" id="L220" title="3 of 4 branches missed.">                .filter(text -&gt; switch (activeFilter) {</span>
+<span class="nc bnc" id="L221" title="All 2 branches missed.">                    case &quot;PDF&quot; -&gt; &quot;PDF&quot;.equalsIgnoreCase(text.getFileType() != null ? text.getFileType().name() : &quot;&quot;);</span>
+<span class="nc bnc" id="L222" title="All 2 branches missed.">                    case &quot;TXT&quot; -&gt; &quot;TXT&quot;.equalsIgnoreCase(text.getFileType() != null ? text.getFileType().name() : &quot;&quot;);</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">                    case &quot;MANUAL&quot; -&gt; text.getFileType() == null;</span>
+<span class="fc" id="L224">                    default -&gt; true;</span>
+                })
+<span class="fc" id="L226">                .filter(text -&gt; matchesSearch(text.getTitle(), text.getFileName()))</span>
+<span class="fc" id="L227">                .toList();</span>
+
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (!searching) {</span>
+<span class="fc" id="L230">            cardsPane.getChildren().add(createNewProjectCard());</span>
+        }
+
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        for (Text text : visibleTexts) {</span>
+<span class="fc" id="L234">            cardsPane.getChildren().add(createProjectCard(text));</span>
+<span class="fc" id="L235">        }</span>
+
+<span class="fc" id="L237">        StackPane libraryContent = new StackPane();</span>
+
+<span class="fc bfc" id="L239" title="All 4 branches covered.">        if (searching &amp;&amp; visibleTexts.isEmpty()) {</span>
+<span class="fc" id="L240">            EmptyState emptyState = new EmptyState(</span>
+<span class="fc" id="L241">                    emptyMessage(),</span>
+<span class="fc" id="L242">                    emptySubtitle());</span>
+<span class="fc" id="L243">            emptyState.setMaxHeight(Double.MAX_VALUE);</span>
+<span class="fc" id="L244">            libraryContent.getChildren().add(emptyState);</span>
+<span class="fc" id="L245">        } else {</span>
+<span class="fc" id="L246">            ScrollPane cardsScroll = new ScrollPane(cardsPane);</span>
+<span class="fc" id="L247">            cardsScroll.getStyleClass().add(&quot;shared-scroll&quot;);</span>
+<span class="fc" id="L248">            cardsScroll.setFitToWidth(true);</span>
+<span class="fc" id="L249">            cardsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);</span>
+<span class="fc" id="L250">            cardsScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);</span>
+<span class="fc" id="L251">            libraryContent.getChildren().add(cardsScroll);</span>
+        }
+
+<span class="fc" id="L254">        VBox searchAndContent = new VBox(18, searchInput, libraryContent);</span>
+<span class="fc" id="L255">        VBox.setVgrow(libraryContent, Priority.ALWAYS);</span>
+
+<span class="fc" id="L257">        contentArea.getChildren().setAll(searchAndContent);</span>
+<span class="fc" id="L258">    }</span>
+
+    private String emptyMessage() {
+<span class="fc" id="L261">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="pc bpc" id="L262" title="1 of 2 branches missed.">        if (!searchInput.getText().isBlank()) {</span>
+<span class="fc" id="L263">            return i18n.get(&quot;nothingFound&quot;);</span>
+        }
+<span class="nc" id="L265">        return i18n.get(&quot;library.noSavedTexts&quot;);</span>
+    }
+
+    private String emptySubtitle() {
+<span class="fc" id="L269">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="pc bpc" id="L270" title="1 of 2 branches missed.">        if (!searchInput.getText().isBlank()) {</span>
+<span class="fc" id="L271">            return i18n.get(&quot;tryChangingSearchQuery&quot;);</span>
+        }
+<span class="nc" id="L273">        return i18n.get(&quot;library.emptySubtitle&quot;);</span>
+    }
+
+    private Card createProjectCard(Text text) {
+<span class="fc" id="L277">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L278">        Card card = new Card(titleText(text));</span>
+
+<span class="pc bpc" id="L280" title="1 of 2 branches missed.">        if (text.getFileType() != null) {</span>
+<span class="fc" id="L281">            card.setTypeText(text.getFileType().name());</span>
+        }
+<span class="fc" id="L283">        card.setSourceText(text.getFileName());</span>
+
+<span class="pc bpc" id="L285" title="1 of 2 branches missed.">        if (text.getCreatedAt() != null) {</span>
+<span class="fc" id="L286">            String dateText = i18n.formatDate(text.getCreatedAt().toLocalDate());</span>
+<span class="fc" id="L287">            String footer = i18n.get(&quot;added&quot;).replace(&quot;{date}&quot;, dateText);</span>
+<span class="fc" id="L288">            card.setFooterText(footer);</span>
+        }
+
+<span class="fc" id="L291">        card.setActionText(i18n.get(&quot;openWith&quot;));</span>
+<span class="fc" id="L292">        card.getActionButton().setOnAction(e -&gt; {</span>
+<span class="fc" id="L293">            showOpenWithModal(text);</span>
+<span class="fc" id="L294">        });</span>
+
+<span class="fc" id="L296">        card.getDeleteButton().setOnAction(e -&gt; {</span>
+<span class="nc bnc" id="L297" title="All 2 branches missed.">            if (ConfirmationAlert.show(</span>
+<span class="nc" id="L298">                    i18n.get(&quot;cm.deleteAnalysisTitle&quot;),</span>
+<span class="nc" id="L299">                    i18n.get(&quot;cm.deleteAnalysisQuestion&quot;),</span>
+<span class="nc" id="L300">                    i18n.get(&quot;cm.permanentActionWarning&quot;))) {</span>
+<span class="nc" id="L301">                onDeleteText.accept(text.getId());</span>
+            }
+<span class="nc" id="L303">        });</span>
+
+<span class="fc" id="L305">        return card;</span>
+    }
+
+    private VBox createNewProjectCard() {
+<span class="fc" id="L309">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L310">        FontIcon addIcon = new FontIcon(&quot;fas-plus-circle&quot;);</span>
+<span class="fc" id="L311">        addIcon.setIconSize(24);</span>
+<span class="fc" id="L312">        addIcon.getStyleClass().add(&quot;text-muted&quot;);</span>
+
+<span class="fc" id="L314">        Label title = new Label(i18n.get(&quot;library.startAnalysis&quot;));</span>
+<span class="fc" id="L315">        title.getStyleClass().add(&quot;heading-md&quot;);</span>
+
+<span class="fc" id="L317">        Label subtitle = new Label(i18n.get(&quot;library.startAnalysisSubtitle&quot;));</span>
+<span class="fc" id="L318">        subtitle.getStyleClass().add(&quot;text-muted&quot;);</span>
+
+<span class="fc" id="L320">        VBox card = new VBox(12, addIcon, title, subtitle);</span>
+<span class="fc" id="L321">        card.getStyleClass().addAll(&quot;card&quot;);</span>
+<span class="fc" id="L322">        card.setAlignment(Pos.CENTER);</span>
+<span class="fc" id="L323">        card.setPrefWidth(280);</span>
+<span class="fc" id="L324">        card.setPrefHeight(200);</span>
+<span class="fc" id="L325">        card.setStyle(&quot;-fx-border-style: dashed; -fx-cursor: hand;&quot;);</span>
+<span class="fc" id="L326">        card.setOnMouseClicked(e -&gt; {</span>
+<span class="fc" id="L327">            onNewProject.run();</span>
+<span class="fc" id="L328">        });</span>
+<span class="fc" id="L329">        return card;</span>
+    }
+
+    private void showOpenWithModal(Text text) {
+<span class="fc" id="L333">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L334">        Label title = new Label(i18n.get(&quot;library.openProject&quot;));</span>
+<span class="fc" id="L335">        title.getStyleClass().add(&quot;heading-lg&quot;);</span>
+
+<span class="fc" id="L337">        Label subtitle = new Label(titleText(text));</span>
+<span class="fc" id="L338">        subtitle.getStyleClass().add(&quot;text-muted&quot;);</span>
+
+<span class="fc" id="L340">        Button analysisBtn = new Button(i18n.get(&quot;library.openInTextAnalysis&quot;));</span>
+<span class="fc" id="L341">        analysisBtn.getStyleClass().addAll(&quot;button&quot;, &quot;primary&quot;);</span>
+<span class="fc" id="L342">        analysisBtn.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="fc" id="L343">        analysisBtn.setOnAction(e -&gt; {</span>
+<span class="nc" id="L344">            modal.hide();</span>
+<span class="nc" id="L345">            onOpenInAnalysis.accept(text);</span>
+<span class="nc" id="L346">        });</span>
+
+<span class="fc" id="L348">        Button compareBtn = new Button(i18n.get(&quot;library.compareWithFile&quot;));</span>
+<span class="fc" id="L349">        compareBtn.getStyleClass().addAll(&quot;button&quot;, &quot;secondary&quot;);</span>
+<span class="fc" id="L350">        compareBtn.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="fc" id="L351">        compareBtn.setOnAction(e -&gt; {</span>
+<span class="fc" id="L352">            showComparisonTextModal(text);</span>
+<span class="fc" id="L353">        });</span>
+
+<span class="fc" id="L355">        VBox content = new VBox(16, new VBox(4, title, subtitle), new VBox(10, analysisBtn, compareBtn));</span>
+<span class="fc" id="L356">        content.getStyleClass().add(&quot;modal-card&quot;);</span>
+<span class="fc" id="L357">        content.setPadding(new Insets(24));</span>
+<span class="fc" id="L358">        content.setPrefWidth(340);</span>
+
+<span class="fc" id="L360">        modal.show(content);</span>
+<span class="fc" id="L361">    }</span>
+
+    public void showComparisonTextModal(Text firstText) {
+<span class="fc" id="L364">        comparisonTextModal.setTexts(firstText, texts);</span>
+<span class="fc" id="L365">        modal.show(comparisonTextModal);</span>
+<span class="fc" id="L366">    }</span>
+
+    private String titleText(Text text) {
+<span class="pc bpc" id="L369" title="2 of 4 branches missed.">        if (text.getTitle() != null &amp;&amp; !text.getTitle().isBlank()) {</span>
+<span class="fc" id="L370">            return text.getTitle();</span>
+        }
+<span class="nc" id="L372">        return text.getFileName();</span>
+    }
+
+    private boolean matchesSearch(String... values) {
+<span class="fc" id="L376">        String searchText = searchInput.getText().trim().toLowerCase();</span>
+
+<span class="fc bfc" id="L378" title="All 2 branches covered.">        if (searchText.isEmpty()) {</span>
+<span class="fc" id="L379">            return true;</span>
+        }
+
+<span class="fc bfc" id="L382" title="All 2 branches covered.">        for (String value : values) {</span>
+<span class="pc bpc" id="L383" title="1 of 4 branches missed.">            if (value != null &amp;&amp; value.toLowerCase().contains(searchText)) {</span>
+<span class="fc" id="L384">                return true;</span>
+            }
+        }
+
+<span class="fc" id="L388">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfileController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.controller</a> &gt; <span class="el_source">ProfileController.java</span></div><h1>ProfileController.java</h1><pre class="source lang-java linenums">package com.alexandria.controller;
+
+import java.sql.SQLException;
+import java.util.Map;
+
+import com.alexandria.dao.UserDAO;
+import com.alexandria.model.Language;
+import com.alexandria.model.User;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.utils.PasswordHasher;
+import com.alexandria.utils.LanguageSettings;
+import com.alexandria.view.components.shared.modal.ConfirmationAlert;
+import com.alexandria.view.components.shared.modal.ErrorAlert;
+import com.alexandria.view.components.shared.modal.SuccessAlert;
+import com.alexandria.view.screens.ProfileScreen;
+
+public class ProfileController {
+
+    private final ProfileScreen profileScreen;
+    private final UserDAO userDAO;
+    private final UserSessionController session;
+
+    public ProfileController(UserDAO userDAO) {
+<span class="fc" id="L24">        this(null, userDAO, UserSessionController.getInstance());</span>
+<span class="fc" id="L25">    }</span>
+
+    public ProfileController(UserDAO userDAO, ProfileScreen profileScreen) {
+<span class="nc" id="L28">        this(profileScreen, userDAO, UserSessionController.getInstance());</span>
+<span class="nc" id="L29">    }</span>
+
+    public ProfileController(
+            ProfileScreen profileScreen,
+            UserDAO userDAO,
+<span class="fc" id="L34">            UserSessionController session) {</span>
+
+<span class="fc" id="L36">        this.profileScreen = profileScreen;</span>
+<span class="fc" id="L37">        this.userDAO = userDAO;</span>
+<span class="fc" id="L38">        this.session = session;</span>
+
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (profileScreen != null) {</span>
+<span class="nc" id="L41">            wireEvents();</span>
+        }
+<span class="fc" id="L43">    }</span>
+
+    private void wireEvents() {
+        /* Authentication */
+<span class="nc" id="L47">        profileScreen.setOnLogin(values -&gt; {</span>
+<span class="nc" id="L48">            Result result = login(</span>
+<span class="nc" id="L49">                    values.get(&quot;email&quot;),</span>
+<span class="nc" id="L50">                    values.get(&quot;password&quot;));</span>
+
+<span class="nc bnc" id="L52" title="All 2 branches missed.">            if (!result.success()) {</span>
+<span class="nc" id="L53">                profileScreen.showLoginError(result.message());</span>
+            }
+<span class="nc" id="L55">        });</span>
+
+<span class="nc" id="L57">        profileScreen.setOnRegister(values -&gt; {</span>
+<span class="nc" id="L58">            Result result = register(values);</span>
+
+<span class="nc bnc" id="L60" title="All 2 branches missed.">            if (!result.success()) {</span>
+<span class="nc" id="L61">                profileScreen.showRegisterError(result.message());</span>
+            }
+<span class="nc" id="L63">        });</span>
+
+        /* Profile */
+<span class="nc" id="L66">        profileScreen.setOnEditProfile(values -&gt; {</span>
+<span class="nc" id="L67">            Result result = editProfile(values);</span>
+
+<span class="nc bnc" id="L69" title="All 2 branches missed.">            if (result.success()) {</span>
+<span class="nc" id="L70">                profileScreen.closeModal();</span>
+<span class="nc" id="L71">                SuccessAlert.show(result.message());</span>
+            } else {
+<span class="nc" id="L73">                profileScreen.showEditProfileError(result.message());</span>
+            }
+<span class="nc" id="L75">        });</span>
+
+        /* Security */
+<span class="nc" id="L78">        profileScreen.setOnChangePassword(password -&gt; {</span>
+<span class="nc" id="L79">            Result result = changePassword(password);</span>
+
+<span class="nc bnc" id="L81" title="All 2 branches missed.">            if (result.success()) {</span>
+<span class="nc" id="L82">                profileScreen.closeModal();</span>
+<span class="nc" id="L83">                SuccessAlert.show(result.message());</span>
+            } else {
+<span class="nc" id="L85">                profileScreen.showChangePasswordError(</span>
+<span class="nc" id="L86">                        result.message());</span>
+            }
+<span class="nc" id="L88">        });</span>
+
+        /* Danger zone */
+<span class="nc" id="L91">        profileScreen.setOnLogout(session::logout);</span>
+<span class="nc" id="L92">        profileScreen.setOnDeleteAccount(this::deleteAccount);</span>
+<span class="nc" id="L93">    }</span>
+
+    /* Authentication */
+
+    public Result register(Map&lt;String, String&gt; values) {
+<span class="fc" id="L98">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L99">        String name = values.get(&quot;name&quot;);</span>
+<span class="fc" id="L100">        String email = values.get(&quot;email&quot;);</span>
+<span class="fc" id="L101">        String password = values.get(&quot;password&quot;);</span>
+<span class="fc" id="L102">        String photo = values.get(&quot;photo&quot;);</span>
+<span class="fc" id="L103">        String organization = values.get(&quot;organization&quot;);</span>
+<span class="fc" id="L104">        Language locale = LanguageSettings.getLanguage();</span>
+
+        try {
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            if (userDAO.findByEmail(email) != null) {</span>
+<span class="fc" id="L108">                return Result.error(i18n.get(&quot;sm.accountAlreadyExists&quot;));</span>
+            }
+
+<span class="fc" id="L111">            User user = new User(name, email, photo, organization, PasswordHasher.hash(password), locale);</span>
+<span class="fc" id="L112">            userDAO.create(user);</span>
+<span class="fc" id="L113">            session.login(user);</span>
+
+<span class="fc" id="L115">            return Result.ok(i18n.get(&quot;profile.welcome&quot;));</span>
+
+<span class="fc" id="L117">        } catch (SQLException e) {</span>
+<span class="fc" id="L118">            return Result.error(i18n.get(&quot;sm.registrationFailed&quot;) + &quot; &quot; + e.getMessage());</span>
+        }
+    }
+
+    public Result login(String email, String password) {
+<span class="fc" id="L123">        LocalizationService i18n = LocalizationService.getInstance();</span>
+        try {
+<span class="fc" id="L125">            User user = userDAO.findByEmail(email);</span>
+
+<span class="fc bfc" id="L127" title="All 4 branches covered.">            if (user == null || !PasswordHasher.matches(password, user.getPassword())) {</span>
+<span class="fc" id="L128">                return Result.error(i18n.get(&quot;sm.incorrectEmailOrPassword&quot;));</span>
+            }
+
+<span class="fc" id="L131">            session.login(user);</span>
+<span class="fc" id="L132">            setUserLang(user);</span>
+
+<span class="fc" id="L134">            return Result.ok(i18n.get(&quot;profile.welcome&quot;));</span>
+
+<span class="fc" id="L136">        } catch (SQLException e) {</span>
+<span class="fc" id="L137">            return Result.error(i18n.get(&quot;sm.loginFailed&quot;) + &quot; &quot; + e.getMessage());</span>
+        }
+    }
+
+    /* Profile */
+
+    public Result editProfile(
+            Map&lt;String, String&gt; values) {
+
+<span class="fc" id="L146">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L147">        User user = session.getCurrentUser();</span>
+
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L150">            return Result.error(i18n.get(&quot;sm.mustBeLoggedIn&quot;));</span>
+        }
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">        if (!isBlank(values.get(&quot;name&quot;))) {</span>
+<span class="fc" id="L153">            user.setName(values.get(&quot;name&quot;));</span>
+        }
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (!isBlank(values.get(&quot;email&quot;))) {</span>
+<span class="fc" id="L156">            user.setEmail(values.get(&quot;email&quot;));</span>
+        }
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (!isBlank(values.get(&quot;organization&quot;))) {</span>
+<span class="fc" id="L159">            user.setOrganization(values.get(&quot;organization&quot;));</span>
+        }
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">        if (!isBlank(values.get(&quot;photo&quot;))) {</span>
+<span class="nc" id="L162">            user.setPhoto(values.get(&quot;photo&quot;));</span>
+        }
+
+        try {
+<span class="fc" id="L166">            userDAO.update(user);</span>
+            // Re-notify ProfileScreen.
+<span class="fc" id="L168">            session.login(user);</span>
+
+<span class="fc" id="L170">            return Result.ok(i18n.get(&quot;sm.profileUpdated&quot;));</span>
+
+<span class="fc" id="L172">        } catch (SQLException e) {</span>
+<span class="fc" id="L173">            return Result.error(i18n.get(&quot;sm.updateFailed&quot;) + &quot; &quot; + e.getMessage());</span>
+        }
+    }
+
+    /* Security */
+
+    public Result changePassword(String newPassword) {
+<span class="fc" id="L180">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L181">        User user = session.getCurrentUser();</span>
+
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L184">            return Result.error(i18n.get(&quot;sm.mustBeLoggedIn&quot;));</span>
+        }
+<span class="fc" id="L186">        user.setPassword(PasswordHasher.hash(newPassword));</span>
+
+        try {
+<span class="fc" id="L189">            userDAO.update(user);</span>
+
+<span class="fc" id="L191">            return Result.ok(i18n.get(&quot;sm.passwordChanged&quot;));</span>
+
+<span class="fc" id="L193">        } catch (SQLException e) {</span>
+<span class="fc" id="L194">            return Result.error(i18n.get(&quot;sm.passwordChangeFailed&quot;) + &quot; &quot; + e.getMessage());</span>
+        }
+    }
+
+    /* Danger zone */
+
+    private void deleteAccount() {
+<span class="nc" id="L201">        User user = session.getCurrentUser();</span>
+<span class="nc bnc" id="L202" title="All 2 branches missed.">        if (user == null)</span>
+<span class="nc" id="L203">            return;</span>
+
+<span class="nc" id="L205">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc bnc" id="L206" title="All 2 branches missed.">        if (!ConfirmationAlert.show(</span>
+<span class="nc" id="L207">                i18n.get(&quot;cm.deleteAccountTitle&quot;),</span>
+<span class="nc" id="L208">                i18n.get(&quot;cm.deleteAccountQuestion&quot;),</span>
+<span class="nc" id="L209">                i18n.get(&quot;cm.permanentActionWarning&quot;))) {</span>
+<span class="nc" id="L210">            return;</span>
+        }
+
+        try {
+<span class="nc" id="L214">            userDAO.delete(user.getId());</span>
+<span class="nc" id="L215">            session.logout();</span>
+<span class="nc" id="L216">        } catch (SQLException e) {</span>
+<span class="nc" id="L217">            System.err.println(&quot;Delete account failed: &quot; + e.getMessage());</span>
+<span class="nc" id="L218">            ErrorAlert.show(i18n.get(&quot;sm.couldNotDeleteAccount&quot;));</span>
+<span class="nc" id="L219">        }</span>
+<span class="nc" id="L220">    }</span>
+
+    /* Helpers */
+
+    private boolean isBlank(String value) {
+<span class="fc bfc" id="L225" title="All 4 branches covered.">        return value == null || value.isBlank();</span>
+    }
+
+    private void setUserLang(User user) {
+<span class="fc" id="L229">        Language language = user.getLocale();</span>
+<span class="fc" id="L230">        LanguageSettings.setLanguage(language);</span>
+<span class="fc" id="L231">        LocalizationService.getInstance().setLocale(language.getLocale());</span>
+<span class="fc" id="L232">    }</span>
+
+<span class="fc" id="L234">    public record Result(boolean success, String message) {</span>
+        static Result ok(String message) {
+<span class="fc" id="L236">            return new Result(true, message);</span>
+        }
+
+        static Result error(String message) {
+<span class="fc" id="L240">            return new Result(false, message);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

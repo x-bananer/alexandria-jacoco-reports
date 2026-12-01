@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SideNavbarNavigation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.side_navbar</a> &gt; <span class="el_source">SideNavbarNavigation.java</span></div><h1>SideNavbarNavigation.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.side_navbar;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+import org.kordamp.ikonli.Ikon;
+import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
+import org.kordamp.ikonli.javafx.FontIcon;
+
+import com.alexandria.service.LocalizationService;
+
+import javafx.geometry.Pos;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.VBox;
+
+public class SideNavbarNavigation {
+
+<span class="fc" id="L21">    private final ToggleGroup navGroup = new ToggleGroup();</span>
+<span class="fc" id="L22">    private final Map&lt;String, ToggleButton&gt; navButtons = new HashMap&lt;&gt;();</span>
+
+    private final VBox mainNavigation;
+    private final VBox footerNavigation;
+
+<span class="fc" id="L27">    private Consumer&lt;String&gt; onNavigate = id -&gt; {</span>
+<span class="nc" id="L28">    };</span>
+<span class="fc" id="L29">    private Consumer&lt;String&gt; onFooterNavigate = id -&gt; {</span>
+<span class="nc" id="L30">    };</span>
+
+<span class="fc" id="L32">    public SideNavbarNavigation() {</span>
+<span class="fc" id="L33">        mainNavigation = buildMainNavigation();</span>
+<span class="fc" id="L34">        footerNavigation = buildFooterNavigation();</span>
+<span class="fc" id="L35">    }</span>
+
+    private VBox buildMainNavigation() {
+<span class="fc" id="L38">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L39">        return buildNavGroup(List.of(</span>
+<span class="fc" id="L40">                new NavItem(&quot;library&quot;, i18n.get(&quot;library&quot;), FontAwesomeSolid.FOLDER),</span>
+<span class="fc" id="L41">                new NavItem(&quot;analyze&quot;, i18n.get(&quot;analyze&quot;), FontAwesomeSolid.CHART_BAR),</span>
+<span class="fc" id="L42">                new NavItem(&quot;compare&quot;, i18n.get(&quot;compare&quot;), FontAwesomeSolid.BALANCE_SCALE),</span>
+<span class="fc" id="L43">                new NavItem(&quot;archive&quot;, i18n.get(&quot;archive&quot;), FontAwesomeSolid.ARCHIVE)),</span>
+                false);
+    }
+
+    private VBox buildFooterNavigation() {
+<span class="fc" id="L48">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L49">        return buildNavGroup(List.of(</span>
+<span class="fc" id="L50">                new NavItem(&quot;settings&quot;, i18n.get(&quot;settings&quot;), FontAwesomeSolid.COG),</span>
+<span class="fc" id="L51">                new NavItem(&quot;userguide&quot;, i18n.get(&quot;userGuide&quot;), FontAwesomeSolid.QUESTION_CIRCLE),</span>
+<span class="fc" id="L52">                new NavItem(&quot;profile&quot;, i18n.get(&quot;profile&quot;), FontAwesomeSolid.USER)),</span>
+                true);
+    }
+
+    private VBox buildNavGroup(List&lt;NavItem&gt; items, boolean footer) {
+<span class="fc" id="L57">        VBox container = new VBox(2);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        for (NavItem item : items) {</span>
+<span class="fc" id="L59">            ToggleButton button = createNavButton(item, footer);</span>
+<span class="fc" id="L60">            container.getChildren().add(button);</span>
+<span class="fc" id="L61">        }</span>
+
+<span class="fc" id="L63">        return container;</span>
+    }
+
+    private ToggleButton createNavButton(NavItem item, boolean footer) {
+<span class="fc" id="L67">        ToggleButton button = new ToggleButton(item.label());</span>
+
+<span class="fc" id="L69">        FontIcon icon = new FontIcon(item.icon());</span>
+<span class="fc" id="L70">        icon.setIconSize(15);</span>
+<span class="fc" id="L71">        icon.getStyleClass().add(&quot;nav-item-icon&quot;);</span>
+
+<span class="fc" id="L73">        button.setGraphic(icon);</span>
+<span class="fc" id="L74">        button.setToggleGroup(navGroup);</span>
+<span class="fc" id="L75">        button.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="fc" id="L76">        button.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="fc" id="L77">        button.setWrapText(&quot;userguide&quot;.equals(item.id()));</span>
+<span class="fc" id="L78">        button.getStyleClass().add(&quot;nav-item&quot;);</span>
+<span class="fc" id="L79">        button.setOnAction(e -&gt; {</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">            if (!button.isSelected()) {</span>
+<span class="nc" id="L81">                return;</span>
+            }
+
+<span class="nc bnc" id="L84" title="All 2 branches missed.">            if (footer) {</span>
+<span class="nc" id="L85">                onFooterNavigate.accept(item.id());</span>
+            } else {
+<span class="nc" id="L87">                onNavigate.accept(item.id());</span>
+            }
+<span class="nc" id="L89">        });</span>
+
+<span class="fc" id="L91">        navButtons.put(item.id(), button);</span>
+<span class="fc" id="L92">        return button;</span>
+    }
+
+    public void refreshText() {
+<span class="fc" id="L96">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        for (Map.Entry&lt;String, ToggleButton&gt; entry : navButtons.entrySet()) {</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            String key = &quot;userguide&quot;.equals(entry.getKey()) ? &quot;userGuide&quot; : entry.getKey();</span>
+<span class="fc" id="L99">            entry.getValue().setText(i18n.get(key));</span>
+<span class="fc" id="L100">        }</span>
+<span class="fc" id="L101">    }</span>
+
+    public VBox getMainNavigation() {
+<span class="fc" id="L104">        return mainNavigation;</span>
+    }
+
+    public VBox getFooterNavigation() {
+<span class="fc" id="L108">        return footerNavigation;</span>
+    }
+
+    public void selectItem(String id) {
+<span class="fc" id="L112">        ToggleButton button = navButtons.get(id);</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if (button != null) {</span>
+<span class="fc" id="L114">            button.setSelected(true);</span>
+        }
+<span class="fc" id="L116">    }</span>
+
+    public ToggleButton getButton(String id) {
+<span class="nc" id="L119">        return navButtons.get(id);</span>
+    }
+
+    public void setOnNavigate(Consumer&lt;String&gt; onNavigate) {
+<span class="nc" id="L123">        this.onNavigate = onNavigate;</span>
+<span class="nc" id="L124">    }</span>
+
+    public void setOnFooterNavigate(Consumer&lt;String&gt; onFooterNavigate) {
+<span class="nc" id="L127">        this.onFooterNavigate = onFooterNavigate;</span>
+<span class="nc" id="L128">    }</span>
+
+<span class="fc" id="L130">    private record NavItem(String id, String label, Ikon icon) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

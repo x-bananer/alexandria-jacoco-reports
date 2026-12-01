@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserGuideTour.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.user_guide</a> &gt; <span class="el_source">UserGuideTour.java</span></div><h1>UserGuideTour.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.user_guide;
+
+import java.util.List;
+
+import com.alexandria.view.components.shared.modal.Modal;
+import com.alexandria.view.components.shared.document.highlight.TxtHighlight;
+import com.alexandria.view.components.shared.document.highlight.TxtTextLayout;
+import com.alexandria.view.components.shared.tour.Tour;
+import com.alexandria.view.components.side_navbar.SideNavbar;
+import com.alexandria.view.components.side_navbar.new_project.NewProjectModal;
+import com.alexandria.view.components.side_navbar.new_project.NewProjectModal.SourceType;
+import com.alexandria.view.router.Route;
+import com.alexandria.view.router.ViewRouter;
+import com.alexandria.view.screens.AnalyseScreen;
+import com.alexandria.view.screens.ArchiveScreen;
+import com.alexandria.view.screens.CompareScreen;
+import com.alexandria.utils.UserGuideSettings;
+
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.shape.Path;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
+
+public class UserGuideTour {
+
+<span class="fc" id="L30">    public static final EventType&lt;Event&gt; OPEN_ANALYSIS_EVENT = new EventType&lt;&gt;(Event.ANY, &quot;OPEN_ANALYSIS&quot;);</span>
+<span class="fc" id="L31">    public static final EventType&lt;Event&gt; CLOSE_ANALYSIS_EVENT = new EventType&lt;&gt;(Event.ANY, &quot;CLOSE_ANALYSIS&quot;);</span>
+<span class="fc" id="L32">    public static final EventType&lt;Event&gt; OPEN_COMPARISON_EVENT = new EventType&lt;&gt;(Event.ANY, &quot;OPEN_COMPARISON&quot;);</span>
+<span class="fc" id="L33">    public static final EventType&lt;Event&gt; CLOSE_COMPARISON_EVENT = new EventType&lt;&gt;(Event.ANY, &quot;CLOSE_COMPARISON&quot;);</span>
+<span class="fc" id="L34">    public static final EventType&lt;Event&gt; CLOSE_ARCHIVE_EVENT = new EventType&lt;&gt;(Event.ANY, &quot;CLOSE_ARCHIVE&quot;);</span>
+
+    private final Tour tour;
+    private final SideNavbar sideNavbar;
+    private final ViewRouter viewRouter;
+    private final Modal modal;
+    private final NewProjectModal newProjectModal;
+
+    private boolean analysisOpen;
+    private boolean comparisonOpen;
+    private Path quotationPreview;
+
+    public UserGuideTour(
+            Tour tour,
+            SideNavbar sideNavbar,
+            ViewRouter viewRouter,
+            Modal modal,
+<span class="nc" id="L51">            NewProjectModal newProjectModal) {</span>
+<span class="nc" id="L52">        this.tour = tour;</span>
+<span class="nc" id="L53">        this.sideNavbar = sideNavbar;</span>
+<span class="nc" id="L54">        this.viewRouter = viewRouter;</span>
+<span class="nc" id="L55">        this.modal = modal;</span>
+<span class="nc" id="L56">        this.newProjectModal = newProjectModal;</span>
+<span class="nc" id="L57">    }</span>
+
+    public void start() {
+<span class="nc" id="L60">        tour.start(steps(), this::endTour);</span>
+<span class="nc" id="L61">    }</span>
+
+    private List&lt;Tour.Step&gt; steps() {
+<span class="nc" id="L64">        return List.of(</span>
+                new Tour.Step(
+                        &quot;tour.welcomeTitle&quot;,
+                        &quot;tour.welcomeText&quot;,
+<span class="nc" id="L68">                        sideNavbar::getBrandSection,</span>
+<span class="nc" id="L69">                        () -&gt; navigateTo(Route.LIBRARY),</span>
+                        false,
+                        new Tour.StepOptions(null, Tour.TooltipPosition.BELOW)),
+                new Tour.Step(
+                        &quot;tour.libraryTitle&quot;,
+                        &quot;tour.libraryText&quot;,
+<span class="nc" id="L75">                        () -&gt; viewRouter,</span>
+<span class="nc" id="L76">                        () -&gt; navigateTo(Route.LIBRARY),</span>
+                        true,
+                        new Tour.StepOptions(
+<span class="nc" id="L79">                                () -&gt; sideNavbar.getNavigation().getButton(&quot;library&quot;))),</span>
+                new Tour.Step(
+                        &quot;tour.createProjectTitle&quot;,
+                        &quot;tour.createProjectText&quot;,
+<span class="nc" id="L83">                        sideNavbar::getNewProjectButton,</span>
+<span class="nc" id="L84">                        modal::hide,</span>
+                        true),
+                new Tour.Step(
+                        &quot;tour.addTextTitle&quot;,
+                        &quot;tour.addTextText&quot;,
+<span class="nc" id="L89">                        newProjectModal::getSourceToggle,</span>
+                        this::showProjectForm,
+                        true),
+                new Tour.Step(
+                        &quot;tour.projectNameTitle&quot;,
+                        &quot;tour.projectNameText&quot;,
+<span class="nc" id="L95">                        () -&gt; newProjectModal.getPasteForm().getForm().getFieldNode(&quot;title&quot;),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.fileNameTitle&quot;,
+                        &quot;tour.fileNameText&quot;,
+<span class="nc" id="L101">                        () -&gt; newProjectModal.getPasteForm().getForm().getFieldNode(&quot;fileName&quot;),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.pasteTextTitle&quot;,
+                        &quot;tour.pasteTextText&quot;,
+<span class="nc" id="L107">                        () -&gt; newProjectModal.getPasteForm().getForm().getFieldNode(&quot;content&quot;),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.workspaceTitle&quot;,
+                        &quot;tour.workspaceText&quot;,
+<span class="nc" id="L113">                        () -&gt; newProjectModal.getDestinationToggle(SourceType.PASTE),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.createTitle&quot;,
+                        &quot;tour.createText&quot;,
+<span class="nc" id="L119">                        () -&gt; newProjectModal.getPasteForm().getForm().getSubmitButton(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.readerTitle&quot;,
+                        &quot;tour.readerText&quot;,
+<span class="nc" id="L125">                        () -&gt; analyseScreen().getDocumentView(),</span>
+                        this::openAnalysis,
+                        false),
+                new Tour.Step(
+                        &quot;tour.quotationTitle&quot;,
+                        &quot;tour.quotationText&quot;,
+<span class="nc" id="L131">                        () -&gt; analyseScreen().getDocumentView(),</span>
+                        () -&gt; {
+<span class="nc" id="L133">                            openAnalysis();</span>
+<span class="nc" id="L134">                            showQuotationPreview();</span>
+<span class="nc" id="L135">                        },</span>
+                        true,
+                        new Tour.StepOptions(0.5)),
+                new Tour.Step(
+                        &quot;tour.quotationsTitle&quot;,
+                        &quot;tour.quotationsText&quot;,
+<span class="nc" id="L141">                        () -&gt; analyseScreen().getHeader().getQuotationsButton(),</span>
+                        null,
+                        true,
+                        new Tour.StepOptions(
+                                null, Tour.TooltipPosition.BELOW)),
+                new Tour.Step(
+                        &quot;tour.analyzeTitle&quot;,
+                        &quot;tour.analyzeText&quot;,
+<span class="nc" id="L149">                        () -&gt; analyseScreen().getStatisticsSidebar(),</span>
+                        this::clearQuotationPreview,
+                        true),
+                new Tour.Step(
+                        &quot;tour.frequentWordsTitle&quot;,
+                        &quot;tour.frequentWordsText&quot;,
+<span class="nc" id="L155">                        () -&gt; analyseScreen().getTextTermFrequencyPanel(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.searchTitle&quot;,
+                        &quot;tour.searchText&quot;,
+<span class="nc" id="L161">                        () -&gt; analyseScreen().getSearchView(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.keyParagraphsTitle&quot;,
+                        &quot;tour.keyParagraphsText&quot;,
+<span class="nc" id="L167">                        () -&gt; analyseScreen().getTextContextPanel(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.saveAnalysisTitle&quot;,
+                        &quot;tour.saveAnalysisText&quot;,
+<span class="nc" id="L173">                        () -&gt; analyseScreen().getHeader().getSaveButton(),</span>
+                        this::openAnalysis,
+                        true),
+                new Tour.Step(
+                        &quot;tour.compareTitle&quot;,
+                        &quot;tour.compareText&quot;,
+<span class="nc" id="L179">                        () -&gt; compareScreen().getDocumentView(),</span>
+                        this::openComparison,
+                        true,
+                        new Tour.StepOptions(
+<span class="nc" id="L183">                                () -&gt; sideNavbar.getNavigation().getButton(&quot;compare&quot;))),</span>
+                new Tour.Step(
+                        &quot;tour.comparisonTitle&quot;,
+                        &quot;tour.comparisonText&quot;,
+<span class="nc" id="L187">                        () -&gt; compareScreen().getHeader(),</span>
+                        null,
+                        true,
+                        new Tour.StepOptions(null, Tour.TooltipPosition.BELOW)),
+                new Tour.Step(
+                        &quot;tour.sharedWordsTitle&quot;,
+                        &quot;tour.sharedWordsText&quot;,
+<span class="nc" id="L194">                        () -&gt; compareScreen().getComparisonSidePanel().getCommonWordsPanel(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.searchBothTitle&quot;,
+                        &quot;tour.searchBothText&quot;,
+<span class="nc" id="L200">                        () -&gt; compareScreen().getComparisonSidePanel().getSearchView(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.similarParagraphsTitle&quot;,
+                        &quot;tour.similarParagraphsText&quot;,
+<span class="nc" id="L206">                        () -&gt; compareScreen().getComparisonSidePanel().getSimilarParagraphsPanel(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;tour.saveComparisonTitle&quot;,
+                        &quot;tour.saveComparisonText&quot;,
+<span class="nc" id="L212">                        () -&gt; compareScreen().getHeader().getSaveButton(),</span>
+                        null,
+                        true),
+                new Tour.Step(
+                        &quot;archive&quot;,
+                        &quot;tour.archiveText&quot;,
+<span class="nc" id="L218">                        () -&gt; viewRouter,</span>
+                        this::showArchivePreview,
+                        true,
+                        new Tour.StepOptions(
+<span class="nc" id="L222">                                () -&gt; sideNavbar.getNavigation().getButton(&quot;archive&quot;))),</span>
+                new Tour.Step(
+                        &quot;settings&quot;,
+                        &quot;tour.settingsText&quot;,
+<span class="nc" id="L226">                        () -&gt; viewRouter,</span>
+<span class="nc" id="L227">                        () -&gt; navigateTo(Route.SETTINGS),</span>
+                        true,
+                        new Tour.StepOptions(
+<span class="nc" id="L230">                                () -&gt; sideNavbar.getNavigation().getButton(&quot;settings&quot;))),</span>
+                new Tour.Step(
+                        &quot;profile&quot;,
+                        &quot;tour.profileText&quot;,
+<span class="nc" id="L234">                        () -&gt; viewRouter,</span>
+<span class="nc" id="L235">                        () -&gt; navigateTo(Route.PROFILE),</span>
+                        true,
+                        new Tour.StepOptions(
+<span class="nc" id="L238">                                () -&gt; sideNavbar.getNavigation().getButton(&quot;profile&quot;))));</span>
+    }
+
+    private void openAnalysis() {
+<span class="nc" id="L242">        modal.hide();</span>
+<span class="nc" id="L243">        analysisOpen = true;</span>
+<span class="nc" id="L244">        tour.fireEvent(new Event(OPEN_ANALYSIS_EVENT));</span>
+<span class="nc" id="L245">    }</span>
+
+    private void openComparison() {
+<span class="nc" id="L248">        modal.hide();</span>
+<span class="nc" id="L249">        comparisonOpen = true;</span>
+<span class="nc" id="L250">        tour.fireEvent(new Event(OPEN_COMPARISON_EVENT));</span>
+<span class="nc" id="L251">    }</span>
+
+    private void showProjectForm() {
+<span class="nc" id="L254">        newProjectModal.reset();</span>
+<span class="nc" id="L255">        modal.show(newProjectModal);</span>
+<span class="nc" id="L256">        newProjectModal.getSourceToggle().getButton(1).fire();</span>
+
+<span class="nc" id="L258">        var form = newProjectModal.getPasteForm().getForm();</span>
+<span class="nc" id="L259">        form.setValue(&quot;title&quot;, UserGuideTourData.PROJECT_TITLE);</span>
+<span class="nc" id="L260">        form.setValue(&quot;fileName&quot;, UserGuideTourData.FILE_NAME);</span>
+<span class="nc" id="L261">        form.setValue(&quot;content&quot;, UserGuideTourData.TEXT);</span>
+<span class="nc" id="L262">    }</span>
+
+    private void showArchivePreview() {
+<span class="nc" id="L265">        navigateTo(Route.ARCHIVE);</span>
+<span class="nc" id="L266">        ArchiveScreen archiveScreen = (ArchiveScreen) Route.ARCHIVE.createScreen();</span>
+<span class="nc" id="L267">        Platform.runLater(() -&gt; {</span>
+<span class="nc" id="L268">            archiveScreen.setTextAnalyses(UserGuideTourData.archiveExamples());</span>
+<span class="nc" id="L269">            archiveScreen.setTermAnalyses(List.of());</span>
+<span class="nc" id="L270">        });</span>
+<span class="nc" id="L271">    }</span>
+
+    private void showQuotationPreview() {
+<span class="nc" id="L274">        clearQuotationPreview();</span>
+
+<span class="nc" id="L276">        Platform.runLater(() -&gt; {</span>
+<span class="nc" id="L277">            Node node = analyseScreen().getDocumentView().lookup(&quot;.document-page-text&quot;);</span>
+<span class="nc bnc" id="L278" title="All 4 branches missed.">            if (!(node instanceof TextFlow flow) || flow.getChildren().isEmpty()) {</span>
+<span class="nc" id="L279">                return;</span>
+            }
+
+<span class="nc" id="L282">            Text text = (Text) flow.getChildren().get(0);</span>
+<span class="nc" id="L283">            int start = text.getText().indexOf(UserGuideTourData.QUOTATION);</span>
+<span class="nc bnc" id="L284" title="All 2 branches missed.">            if (start &lt; 0) {</span>
+<span class="nc" id="L285">                return;</span>
+            }
+
+<span class="nc" id="L288">            quotationPreview = TxtTextLayout.shapeFor(</span>
+                flow,
+                start,
+<span class="nc" id="L291">                start + UserGuideTourData.QUOTATION.length(),</span>
+                TxtHighlight.QUOTATION_STYLE_CLASS);
+
+<span class="nc" id="L294">            Point2D point = analyseScreen().sceneToLocal(flow.localToScene(0, 0));</span>
+<span class="nc" id="L295">            quotationPreview.setTranslateX(point.getX());</span>
+<span class="nc" id="L296">            quotationPreview.setTranslateY(point.getY());</span>
+<span class="nc" id="L297">            analyseScreen().getChildren().add(quotationPreview);</span>
+<span class="nc" id="L298">        });</span>
+<span class="nc" id="L299">    }</span>
+
+    private void clearQuotationPreview() {
+<span class="nc bnc" id="L302" title="All 2 branches missed.">        if (quotationPreview != null) {</span>
+<span class="nc" id="L303">            analyseScreen().getChildren().remove(quotationPreview);</span>
+<span class="nc" id="L304">            quotationPreview = null;</span>
+        }
+<span class="nc" id="L306">    }</span>
+
+    private void endTour() {
+<span class="nc" id="L309">        UserGuideSettings.setShownOnStartup(false);</span>
+		
+<span class="nc" id="L311">        clearQuotationPreview();</span>
+<span class="nc" id="L312">        tour.fireEvent(new Event(CLOSE_ARCHIVE_EVENT));</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">        if (analysisOpen) {</span>
+<span class="nc" id="L314">            tour.fireEvent(new Event(CLOSE_ANALYSIS_EVENT));</span>
+<span class="nc" id="L315">            analysisOpen = false;</span>
+        }
+<span class="nc bnc" id="L317" title="All 2 branches missed.">        if (comparisonOpen) {</span>
+<span class="nc" id="L318">            tour.fireEvent(new Event(CLOSE_COMPARISON_EVENT));</span>
+<span class="nc" id="L319">            comparisonOpen = false;</span>
+        }
+<span class="nc" id="L321">        newProjectModal.reset();</span>
+<span class="nc" id="L322">        modal.hide();</span>
+<span class="nc" id="L323">        navigateTo(Route.LIBRARY);</span>
+<span class="nc" id="L324">    }</span>
+
+    private AnalyseScreen analyseScreen() {
+<span class="nc" id="L327">        return (AnalyseScreen) Route.ANALYZE.createScreen();</span>
+    }
+
+    private CompareScreen compareScreen() {
+<span class="nc" id="L331">        return (CompareScreen) Route.COMPARE.createScreen();</span>
+    }
+
+    private void navigateTo(Route route) {
+<span class="nc" id="L335">        viewRouter.navigateTo(route);</span>
+<span class="nc" id="L336">        sideNavbar.selectItem(route.id());</span>
+<span class="nc" id="L337">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

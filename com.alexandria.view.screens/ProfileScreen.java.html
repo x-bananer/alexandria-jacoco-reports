@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProfileScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.screens</a> &gt; <span class="el_source">ProfileScreen.java</span></div><h1>ProfileScreen.java</h1><pre class="source lang-java linenums">package com.alexandria.view.screens;
+
+import java.util.Map;
+import java.util.function.Consumer;
+
+import com.alexandria.controller.UserSessionController;
+import com.alexandria.model.User;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.view.components.profile_screen.AuthView;
+import com.alexandria.view.components.profile_screen.ChangePasswordForm;
+import com.alexandria.view.components.profile_screen.EditProfileForm;
+import com.alexandria.view.components.profile_screen.ProfileView;
+import com.alexandria.view.components.shared.modal.Modal;
+
+import javafx.geometry.Pos;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+public class ProfileScreen extends StackPane {
+<span class="nc" id="L21">    private final UserSessionController session = UserSessionController.getInstance();</span>
+<span class="nc" id="L22">    private final VBox content = new VBox();</span>
+<span class="nc" id="L23">    private final ProfileView profileView = new ProfileView();</span>
+<span class="nc" id="L24">    private final AuthView authView = new AuthView();</span>
+<span class="nc" id="L25">    private final EditProfileForm editProfileForm = new EditProfileForm();</span>
+<span class="nc" id="L26">    private final ChangePasswordForm changePasswordForm = new ChangePasswordForm();</span>
+<span class="nc" id="L27">    private final Modal modal = new Modal();</span>
+
+<span class="nc" id="L29">    private Consumer&lt;Map&lt;String, String&gt;&gt; onLogin = values -&gt; {</span>
+<span class="nc" id="L30">    };</span>
+<span class="nc" id="L31">    private Consumer&lt;Map&lt;String, String&gt;&gt; onRegister = values -&gt; {</span>
+<span class="nc" id="L32">    };</span>
+<span class="nc" id="L33">    private Consumer&lt;Map&lt;String, String&gt;&gt; onEditProfile = values -&gt; {</span>
+<span class="nc" id="L34">    };</span>
+<span class="nc" id="L35">    private Consumer&lt;String&gt; onChangePassword = password -&gt; {</span>
+<span class="nc" id="L36">    };</span>
+
+<span class="nc" id="L38">    private Runnable onLogout = () -&gt; {</span>
+<span class="nc" id="L39">    };</span>
+<span class="nc" id="L40">    private Runnable onDeleteAccount = () -&gt; {</span>
+<span class="nc" id="L41">    };</span>
+
+<span class="nc" id="L43">    public ProfileScreen() {</span>
+<span class="nc" id="L44">        getStyleClass().add(&quot;profile-screen&quot;);</span>
+<span class="nc" id="L45">        content.getStyleClass().add(&quot;profile-content&quot;);</span>
+
+<span class="nc" id="L47">        configureProfileView();</span>
+<span class="nc" id="L48">        configureAuthView();</span>
+<span class="nc" id="L49">        configureForms();</span>
+
+<span class="nc" id="L51">        getChildren().addAll(content, modal);</span>
+
+<span class="nc" id="L53">        session.addListener(user -&gt; refresh());</span>
+<span class="nc" id="L54">        LocalizationService.getInstance().addListener(locale -&gt; refresh());</span>
+
+<span class="nc" id="L56">        refresh();</span>
+<span class="nc" id="L57">    }</span>
+
+    /* UI composition */
+
+    private void configureProfileView() {
+<span class="nc" id="L62">        profileView.setOnEdit(this::showEditProfileModal);</span>
+<span class="nc" id="L63">        profileView.setOnChangePassword(this::showChangePasswordModal);</span>
+<span class="nc" id="L64">        profileView.setOnLogout(() -&gt; onLogout.run());</span>
+<span class="nc" id="L65">        profileView.setOnDeleteAccount(() -&gt; onDeleteAccount.run());</span>
+<span class="nc" id="L66">    }</span>
+
+    private void configureAuthView() {
+<span class="nc" id="L69">        authView.setOnLogin(values -&gt; onLogin.accept(values));</span>
+<span class="nc" id="L70">        authView.setOnRegister(values -&gt; onRegister.accept(values));</span>
+<span class="nc" id="L71">    }</span>
+
+    private void configureForms() {
+<span class="nc" id="L74">        editProfileForm.setOnSave(values -&gt; onEditProfile.accept(values));</span>
+<span class="nc" id="L75">        changePasswordForm.setOnChangePassword(password -&gt; onChangePassword.accept(password));</span>
+<span class="nc" id="L76">    }</span>
+
+    /* Screen state */
+
+    private void refresh() {
+<span class="nc" id="L81">        content.getChildren().clear();</span>
+<span class="nc" id="L82">        User user = session.getCurrentUser();</span>
+
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if (user != null) {</span>
+<span class="nc" id="L85">            showLoggedIn(user);</span>
+        } else {
+<span class="nc" id="L87">            showAuthModal();</span>
+        }
+<span class="nc" id="L89">    }</span>
+
+    private void showLoggedIn(User user) {
+<span class="nc" id="L92">        modal.hide();</span>
+<span class="nc" id="L93">        content.setAlignment(Pos.TOP_LEFT);</span>
+<span class="nc" id="L94">        profileView.setUser(user);</span>
+<span class="nc" id="L95">        profileView.refreshText();</span>
+<span class="nc" id="L96">        VBox.setVgrow(profileView, Priority.ALWAYS);</span>
+<span class="nc" id="L97">        content.getChildren().add(profileView);</span>
+<span class="nc" id="L98">    }</span>
+
+    /* Modal composition */
+    private void showAuthModal() {
+<span class="nc" id="L102">        authView.reset();</span>
+<span class="nc" id="L103">        authView.refreshText();</span>
+<span class="nc" id="L104">        modal.show(authView, false);</span>
+<span class="nc" id="L105">    }</span>
+
+    private void showEditProfileModal() {
+<span class="nc" id="L108">        editProfileForm.reset();</span>
+<span class="nc" id="L109">        editProfileForm.refreshText();</span>
+<span class="nc" id="L110">        editProfileForm.prefill(session.getCurrentUser());</span>
+<span class="nc" id="L111">        modal.show(editProfileForm);</span>
+<span class="nc" id="L112">    }</span>
+
+    private void showChangePasswordModal() {
+<span class="nc" id="L115">        changePasswordForm.reset();</span>
+<span class="nc" id="L116">        changePasswordForm.refreshText();</span>
+<span class="nc" id="L117">        modal.show(changePasswordForm);</span>
+<span class="nc" id="L118">    }</span>
+
+    public void closeModal() {
+<span class="nc" id="L121">        modal.hide();</span>
+<span class="nc" id="L122">    }</span>
+
+    /* Error handling */
+
+    public void showLoginError(String message) {
+<span class="nc" id="L127">        authView.showLoginError(message);</span>
+<span class="nc" id="L128">    }</span>
+
+    public void showRegisterError(String message) {
+<span class="nc" id="L131">        authView.showRegisterError(message);</span>
+<span class="nc" id="L132">    }</span>
+
+    public void showEditProfileError(String message) {
+<span class="nc" id="L135">        editProfileForm.showError(message);</span>
+<span class="nc" id="L136">    }</span>
+
+    public void showChangePasswordError(String message) {
+<span class="nc" id="L139">        changePasswordForm.showError(message);</span>
+<span class="nc" id="L140">    }</span>
+
+    /* Controller events */
+
+    public void setOnLogin(Consumer&lt;Map&lt;String, String&gt;&gt; handler) {
+<span class="nc" id="L145">        this.onLogin = handler;</span>
+<span class="nc" id="L146">    }</span>
+
+    public void setOnRegister(Consumer&lt;Map&lt;String, String&gt;&gt; handler) {
+<span class="nc" id="L149">        this.onRegister = handler;</span>
+<span class="nc" id="L150">    }</span>
+
+    public void setOnEditProfile(Consumer&lt;Map&lt;String, String&gt;&gt; handler) {
+<span class="nc" id="L153">        this.onEditProfile = handler;</span>
+<span class="nc" id="L154">    }</span>
+
+    public void setOnChangePassword(Consumer&lt;String&gt; handler) {
+<span class="nc" id="L157">        this.onChangePassword = handler;</span>
+<span class="nc" id="L158">    }</span>
+
+    public void setOnLogout(Runnable handler) {
+<span class="nc" id="L161">        this.onLogout = handler;</span>
+<span class="nc" id="L162">    }</span>
+
+    public void setOnDeleteAccount(Runnable handler) {
+<span class="nc" id="L165">        this.onDeleteAccount = handler;</span>
+<span class="nc" id="L166">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

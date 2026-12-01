@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchiveAnalysisCard.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.archive_screen</a> &gt; <span class="el_source">ArchiveAnalysisCard.java</span></div><h1>ArchiveAnalysisCard.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.archive_screen;
+
+import com.alexandria.model.ArchiveComparison;
+import com.alexandria.model.ArchiveTermAnalysis;
+import com.alexandria.model.ArchiveTextAnalysis;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.view.components.shared.Card;
+
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+public class ArchiveAnalysisCard extends Card {
+<span class="fc" id="L16">    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern(&quot;d MMM uuuu&quot;);</span>
+
+    public ArchiveAnalysisCard(ArchiveTextAnalysis analysis) {
+<span class="fc" id="L19">        super(titleText(analysis.getProjectTitle(), analysis.getSourceFileName()));</span>
+<span class="fc" id="L20">        LocalizationService i18n = LocalizationService.getInstance();</span>
+
+<span class="fc" id="L22">        setTypeText(i18n.get(&quot;textAnalysis&quot;));</span>
+<span class="fc" id="L23">        setSourceText(analysis.getSourceFileName());</span>
+<span class="fc" id="L24">        setFooterText(i18n.get(&quot;archive.saved&quot;).replace(&quot;{date}&quot;, formatDate(analysis.getCreatedAt())));</span>
+<span class="fc" id="L25">        setActionText(i18n.get(&quot;open&quot;));</span>
+<span class="fc" id="L26">    }</span>
+
+    public ArchiveAnalysisCard(ArchiveTermAnalysis analysis) {
+<span class="fc" id="L29">        super(titleText(analysis.getProjectTitle(), analysis.getSourceFileName()));</span>
+<span class="fc" id="L30">        LocalizationService i18n = LocalizationService.getInstance();</span>
+
+<span class="fc" id="L32">        setTypeText(i18n.get(&quot;termAnalysis&quot;));</span>
+<span class="fc" id="L33">        setSourceText(analysis.getSourceFileName());</span>
+<span class="fc" id="L34">        setFooterText(i18n.get(&quot;archive.saved&quot;).replace(&quot;{date}&quot;, formatDate(analysis.getCreatedAt())));</span>
+<span class="fc" id="L35">        setActionText(i18n.get(&quot;open&quot;));</span>
+
+<span class="fc" id="L37">        Label termLabel = new Label(i18n.get(&quot;archive.term&quot;).replace(&quot;{term}&quot;, analysis.getTerm()));</span>
+<span class="fc" id="L38">        termLabel.getStyleClass().add(&quot;archive-term-preview&quot;);</span>
+<span class="fc" id="L39">        termLabel.setWrapText(true);</span>
+<span class="fc" id="L40">        setExtraContent(termLabel);</span>
+<span class="fc" id="L41">    }</span>
+
+    public ArchiveAnalysisCard(ArchiveComparison comparison) {
+<span class="nc" id="L44">        super(titleText(comparison.title(), comparison.sources()));</span>
+<span class="nc" id="L45">        LocalizationService i18n = LocalizationService.getInstance();</span>
+
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        boolean termComparison = comparison.term() != null;</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">        setTypeText(termComparison ? i18n.get(&quot;termComparison&quot;) : i18n.get(&quot;textComparison&quot;));</span>
+<span class="nc" id="L49">        setSourceText(comparison.sources());</span>
+<span class="nc" id="L50">        setFooterText(i18n.get(&quot;archive.saved&quot;).replace(&quot;{date}&quot;, formatDate(comparison.createdAt())));</span>
+<span class="nc" id="L51">        setActionText(i18n.get(&quot;open&quot;));</span>
+
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if (termComparison) {</span>
+<span class="nc" id="L54">            Label termLabel = new Label(i18n.get(&quot;archive.term&quot;).replace(&quot;{term}&quot;, comparison.term()));</span>
+<span class="nc" id="L55">            termLabel.getStyleClass().add(&quot;archive-term-preview&quot;);</span>
+<span class="nc" id="L56">            termLabel.setWrapText(true);</span>
+<span class="nc" id="L57">            setExtraContent(termLabel);</span>
+        }
+<span class="nc" id="L59">    }</span>
+
+    public Button getOpenButton() {
+<span class="fc" id="L62">        return getActionButton();</span>
+    }
+
+    private static String titleText(String projectTitle, String sourceFileName) {
+<span class="pc bpc" id="L66" title="1 of 4 branches missed.">        if (projectTitle == null || projectTitle.isBlank()) {</span>
+<span class="fc" id="L67">            return sourceFileName;</span>
+        }
+<span class="fc" id="L69">        return projectTitle;</span>
+    }
+
+    private static String formatDate(LocalDateTime date) {
+<span class="fc" id="L73">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        return date == null ? i18n.get(&quot;archive.unknownDate&quot;) : DATE_FORMAT.format(date);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComparisonSidePanel.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.compare_screen</a> &gt; <span class="el_source">ComparisonSidePanel.java</span></div><h1>ComparisonSidePanel.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.compare_screen;
+
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.analysis.TextComparisonResult;
+import com.alexandria.view.components.shared.search.SearchView;
+import com.alexandria.view.components.shared.FrequencyBar;
+import com.alexandria.view.components.shared.ContextMatchCard;
+import com.alexandria.view.components.shared.PassagePreview;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+/**
+ * Comparison-specific result panels built with the same search, tracker and
+ * card patterns as AnalyseScreen.
+ */
+public class ComparisonSidePanel extends VBox {
+<span class="fc" id="L26">    private final CommonWordsPanel commonWordsPanel = new CommonWordsPanel();</span>
+<span class="fc" id="L27">    private final SearchView searchView = new SearchView();</span>
+<span class="fc" id="L28">    private final SimilarParagraphsPanel paragraphsPanel = new SimilarParagraphsPanel();</span>
+<span class="fc" id="L29">    private final Label searchHeading = new Label();</span>
+
+<span class="fc" id="L31">    private Consumer&lt;String&gt; onCommonWordSelected = word -&gt; {</span>
+<span class="nc" id="L32">    };</span>
+<span class="fc" id="L33">    private Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; onDocumentAParagraphSelected = snippet -&gt; {</span>
+<span class="nc" id="L34">    };</span>
+<span class="fc" id="L35">    private Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; onDocumentBParagraphSelected = snippet -&gt; {</span>
+<span class="nc" id="L36">    };</span>
+
+<span class="fc" id="L38">    public ComparisonSidePanel() {</span>
+<span class="fc" id="L39">        getStyleClass().add(&quot;comparison-side-panel&quot;);</span>
+<span class="fc" id="L40">        setSpacing(16);</span>
+<span class="fc" id="L41">        setPadding(new Insets(0));</span>
+<span class="fc" id="L42">        setMinSize(0, 0);</span>
+<span class="fc" id="L43">        setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);</span>
+
+<span class="fc" id="L45">        searchHeading.getStyleClass().add(&quot;heading-sm&quot;);</span>
+
+<span class="fc" id="L47">        searchView.setPromptKey(&quot;compare.searchBothTexts&quot;);</span>
+
+<span class="fc" id="L49">        VBox searchCard = new VBox(12, searchHeading, searchView);</span>
+<span class="fc" id="L50">        searchCard.getStyleClass().add(&quot;card&quot;);</span>
+<span class="fc" id="L51">        searchCard.setPadding(new Insets(14));</span>
+
+<span class="fc" id="L53">        getChildren().addAll(commonWordsPanel, searchCard, paragraphsPanel);</span>
+
+<span class="pc" id="L55">        commonWordsPanel.setOnWordSelected(word -&gt; onCommonWordSelected.accept(word));</span>
+<span class="pc" id="L56">        paragraphsPanel.setOnDocumentASelected(snippet -&gt; onDocumentAParagraphSelected.accept(snippet));</span>
+<span class="pc" id="L57">        paragraphsPanel.setOnDocumentBSelected(snippet -&gt; onDocumentBParagraphSelected.accept(snippet));</span>
+
+<span class="fc" id="L59">        refreshText();</span>
+<span class="fc" id="L60">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+<span class="fc" id="L61">    }</span>
+
+    public void refreshText() {
+<span class="fc" id="L64">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L65">        searchHeading.setText(i18n.get(&quot;compare.searchBothTexts&quot;));</span>
+<span class="fc" id="L66">        commonWordsPanel.refreshText();</span>
+<span class="fc" id="L67">        paragraphsPanel.refreshText();</span>
+<span class="fc" id="L68">        searchView.refreshText();</span>
+<span class="fc" id="L69">    }</span>
+
+    public void setTextComparison(TextComparisonResult result) {
+<span class="nc" id="L72">        commonWordsPanel.setResult(result);</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        paragraphsPanel.setResults(result == null ? List.of() : result.similarParagraphs());</span>
+<span class="nc" id="L74">    }</span>
+
+    public void setResults(TextComparisonResult result) {
+<span class="nc" id="L77">        setTextComparison(result);</span>
+<span class="nc" id="L78">    }</span>
+
+    public SearchView getSearchView() {
+<span class="fc" id="L81">        return searchView;</span>
+    }
+
+    public Node getCommonWordsPanel() {
+<span class="nc" id="L85">        return commonWordsPanel;</span>
+    }
+
+    public Node getSimilarParagraphsPanel() {
+<span class="nc" id="L89">        return paragraphsPanel;</span>
+    }
+
+    public void setOnCommonWordSelected(Consumer&lt;String&gt; handler) {
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        onCommonWordSelected = handler == null ? word -&gt; {</span>
+<span class="pc" id="L94">        } : handler;</span>
+<span class="fc" id="L95">    }</span>
+
+    public void setOnDocumentAParagraphSelected(Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; handler) {
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        onDocumentAParagraphSelected = handler == null ? snippet -&gt; {</span>
+<span class="pc" id="L99">        } : handler;</span>
+<span class="fc" id="L100">    }</span>
+
+    public void setOnDocumentBParagraphSelected(Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; handler) {
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        onDocumentBParagraphSelected = handler == null ? snippet -&gt; {</span>
+<span class="pc" id="L104">        } : handler;</span>
+<span class="fc" id="L105">    }</span>
+
+    public void clear() {
+<span class="nc" id="L108">        commonWordsPanel.setResult(null);</span>
+<span class="nc" id="L109">        paragraphsPanel.setResults(List.of());</span>
+<span class="nc" id="L110">        searchView.reset();</span>
+<span class="nc" id="L111">    }</span>
+
+    private static final class CommonWordsPanel extends VBox {
+<span class="fc" id="L114">        private final VBox rowsHost = new VBox(10);</span>
+<span class="fc" id="L115">        private final Label headingLabel = new Label();</span>
+<span class="fc" id="L116">        private final Label emptyLabel = new Label();</span>
+        private TextComparisonResult currentResult;
+<span class="fc" id="L118">        private Consumer&lt;String&gt; onWordSelected = word -&gt; {</span>
+<span class="nc" id="L119">        };</span>
+
+<span class="fc" id="L121">        private CommonWordsPanel() {</span>
+<span class="fc" id="L122">            getStyleClass().add(&quot;card&quot;);</span>
+<span class="fc" id="L123">            setSpacing(12);</span>
+<span class="fc" id="L124">            setPadding(new Insets(14));</span>
+<span class="fc" id="L125">            headingLabel.getStyleClass().add(&quot;heading-sm&quot;);</span>
+<span class="fc" id="L126">            emptyLabel.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="fc" id="L127">            getChildren().addAll(headingLabel, rowsHost);</span>
+<span class="fc" id="L128">            refreshText();</span>
+<span class="fc" id="L129">            showEmpty();</span>
+<span class="fc" id="L130">        }</span>
+
+        private void refreshText() {
+<span class="fc" id="L133">            LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L134">            headingLabel.setText(i18n.get(&quot;compare.mostFrequentSharedWords&quot;));</span>
+<span class="fc" id="L135">            emptyLabel.setText(i18n.get(&quot;compare.noSharedWords&quot;));</span>
+<span class="fc" id="L136">            setResult(currentResult);</span>
+<span class="fc" id="L137">        }</span>
+
+        private void setResult(TextComparisonResult result) {
+<span class="fc" id="L140">            this.currentResult = result;</span>
+<span class="fc" id="L141">            rowsHost.getChildren().clear();</span>
+<span class="pc bpc" id="L142" title="3 of 4 branches missed.">            if (result == null || result.commonWords().isEmpty()) {</span>
+<span class="fc" id="L143">                showEmpty();</span>
+<span class="fc" id="L144">                return;</span>
+            }
+
+<span class="nc" id="L147">            int maxCount = result.commonWords().stream()</span>
+<span class="nc" id="L148">                    .mapToInt(CommonWordsPanel::totalCount)</span>
+<span class="nc" id="L149">                    .max()</span>
+<span class="nc" id="L150">                    .orElse(1);</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">            for (TextComparisonResult.TextComparisonRow word : result.commonWords()) {</span>
+<span class="nc" id="L152">                rowsHost.getChildren().add(buildRow(word, maxCount, result.textIds()));</span>
+<span class="nc" id="L153">            }</span>
+<span class="nc" id="L154">        }</span>
+
+        private HBox buildRow(
+                TextComparisonResult.TextComparisonRow word,
+                int maxCount,
+                List&lt;Integer&gt; textIds) {
+<span class="nc" id="L160">            Label termLabel = new Label(word.word());</span>
+<span class="nc" id="L161">            termLabel.getStyleClass().add(&quot;term-frequency-label&quot;);</span>
+<span class="nc" id="L162">            termLabel.setMinWidth(72);</span>
+
+<span class="nc" id="L164">            FrequencyBar frequencyBar = new FrequencyBar();</span>
+<span class="nc" id="L165">            frequencyBar.setRatio((double) totalCount(word) / Math.max(1, maxCount));</span>
+<span class="nc" id="L166">            HBox.setHgrow(frequencyBar, Priority.ALWAYS);</span>
+
+<span class="nc" id="L168">            Label countLabel = new Label(countsForDocuments(word, textIds));</span>
+<span class="nc" id="L169">            countLabel.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="nc" id="L170">            HBox row = new HBox(10, termLabel, frequencyBar, countLabel);</span>
+<span class="nc" id="L171">            row.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="nc" id="L172">            row.getStyleClass().add(&quot;frequency-row&quot;);</span>
+<span class="nc" id="L173">            row.setOnMouseClicked(event -&gt; onWordSelected.accept(word.word()));</span>
+<span class="nc" id="L174">            return row;</span>
+        }
+
+        private static int totalCount(TextComparisonResult.TextComparisonRow row) {
+<span class="nc" id="L178">            return row.countsByTextId().values().stream().mapToInt(Integer::intValue).sum();</span>
+        }
+
+        private static String countsForDocuments(
+                TextComparisonResult.TextComparisonRow row,
+                List&lt;Integer&gt; textIds) {
+<span class="nc bnc" id="L184" title="All 4 branches missed.">            if (textIds == null || textIds.isEmpty()) {</span>
+<span class="nc" id="L185">                return String.valueOf(totalCount(row));</span>
+            }
+<span class="nc" id="L187">            LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L188">            StringBuilder counts = new StringBuilder();</span>
+<span class="nc bnc" id="L189" title="All 2 branches missed.">            for (int index = 0; index &lt; textIds.size(); index++) {</span>
+<span class="nc bnc" id="L190" title="All 2 branches missed.">                if (index &gt; 0) {</span>
+<span class="nc" id="L191">                    counts.append(&quot; · &quot;);</span>
+                }
+<span class="nc bnc" id="L193" title="All 2 branches missed.">                String docName = index == 0 ? i18n.get(&quot;compare.documentAName&quot;) : i18n.get(&quot;compare.documentBName&quot;);</span>
+<span class="nc" id="L194">                counts.append(docName).append(&quot;: &quot;)</span>
+<span class="nc" id="L195">                        .append(i18n.formatNumber(row.countsByTextId().getOrDefault(textIds.get(index), 0)));</span>
+            }
+<span class="nc" id="L197">            return counts.toString();</span>
+        }
+
+        private void setOnWordSelected(Consumer&lt;String&gt; handler) {
+<span class="fc" id="L201">            onWordSelected = handler;</span>
+<span class="fc" id="L202">        }</span>
+
+        private void showEmpty() {
+<span class="fc" id="L205">            rowsHost.getChildren().setAll(emptyLabel);</span>
+<span class="fc" id="L206">        }</span>
+    }
+
+    private static final class SimilarParagraphsPanel extends VBox {
+        private static final int SNIPPET_CHAR_BUDGET = 100;
+
+<span class="fc" id="L212">        private final VBox cardsHost = new VBox(10);</span>
+<span class="fc" id="L213">        private final Label headingLabel = new Label();</span>
+<span class="fc" id="L214">        private final Label emptyLabel = new Label();</span>
+<span class="fc" id="L215">        private List&lt;TextComparisonResult.ParagraphMatch&gt; currentMatches = List.of();</span>
+<span class="fc" id="L216">        private Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; onDocumentASelected = snippet -&gt; {</span>
+<span class="nc" id="L217">        };</span>
+<span class="fc" id="L218">        private Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; onDocumentBSelected = snippet -&gt; {</span>
+<span class="nc" id="L219">        };</span>
+
+<span class="fc" id="L221">        private SimilarParagraphsPanel() {</span>
+<span class="fc" id="L222">            getStyleClass().add(&quot;comparison-key-paragraphs&quot;);</span>
+<span class="fc" id="L223">            setSpacing(12);</span>
+<span class="fc" id="L224">            headingLabel.getStyleClass().add(&quot;heading-sm&quot;);</span>
+<span class="fc" id="L225">            emptyLabel.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="fc" id="L226">            getChildren().addAll(headingLabel, cardsHost);</span>
+<span class="fc" id="L227">            refreshText();</span>
+<span class="fc" id="L228">            showEmpty();</span>
+<span class="fc" id="L229">        }</span>
+
+        private void refreshText() {
+<span class="fc" id="L232">            LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L233">            headingLabel.setText(i18n.get(&quot;compare.keyParagraphs&quot;));</span>
+<span class="fc" id="L234">            emptyLabel.setText(i18n.get(&quot;compare.noSimilarParagraphs&quot;));</span>
+<span class="fc" id="L235">            setResults(currentMatches);</span>
+<span class="fc" id="L236">        }</span>
+
+        private void setResults(List&lt;TextComparisonResult.ParagraphMatch&gt; matches) {
+<span class="pc bpc" id="L239" title="1 of 2 branches missed.">            this.currentMatches = matches == null ? List.of() : List.copyOf(matches);</span>
+<span class="fc" id="L240">            cardsHost.getChildren().clear();</span>
+<span class="pc bpc" id="L241" title="1 of 2 branches missed.">            if (currentMatches.isEmpty()) {</span>
+<span class="fc" id="L242">                showEmpty();</span>
+<span class="fc" id="L243">                return;</span>
+            }
+<span class="nc bnc" id="L245" title="All 2 branches missed.">            for (TextComparisonResult.ParagraphMatch match : currentMatches) {</span>
+<span class="nc" id="L246">                cardsHost.getChildren().add(buildCard(match));</span>
+<span class="nc" id="L247">            }</span>
+<span class="nc" id="L248">        }</span>
+
+        private VBox buildCard(TextComparisonResult.ParagraphMatch match) {
+<span class="nc" id="L251">            LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L252">            Label score = new Label(i18n.get(&quot;compare.similarityScore&quot;)</span>
+<span class="nc" id="L253">                    .replace(&quot;{score}&quot;, String.format(&quot;%.0f&quot;, match.scorePercent())));</span>
+<span class="nc" id="L254">            score.getStyleClass().add(&quot;context-match-page&quot;);</span>
+
+<span class="nc" id="L256">            ContextMatchCard card = new ContextMatchCard(</span>
+                    score,
+<span class="nc" id="L258">                    documentPassage(i18n.get(&quot;compare.documentAName&quot;), match.first(), onDocumentASelected),</span>
+<span class="nc" id="L259">                    documentPassage(i18n.get(&quot;compare.documentBName&quot;), match.second(), onDocumentBSelected));</span>
+<span class="nc" id="L260">            card.setSpacing(7);</span>
+<span class="nc" id="L261">            return card;</span>
+        }
+
+        private VBox documentPassage(
+                String documentName,
+                TextComparisonResult.ParagraphSnippet snippet,
+                Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; onGoTo) {
+<span class="nc" id="L268">            return new PassagePreview(</span>
+<span class="nc" id="L269">                    documentName + &quot; · &quot; + formatLocation(snippet),</span>
+<span class="nc" id="L270">                    truncate(snippet.text()),</span>
+<span class="nc" id="L271">                    () -&gt; onGoTo.accept(snippet));</span>
+        }
+
+        private void setOnDocumentASelected(Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; handler) {
+<span class="fc" id="L275">            onDocumentASelected = handler;</span>
+<span class="fc" id="L276">        }</span>
+
+        private void setOnDocumentBSelected(Consumer&lt;TextComparisonResult.ParagraphSnippet&gt; handler) {
+<span class="fc" id="L279">            onDocumentBSelected = handler;</span>
+<span class="fc" id="L280">        }</span>
+
+        private void showEmpty() {
+<span class="fc" id="L283">            cardsHost.getChildren().setAll(emptyLabel);</span>
+<span class="fc" id="L284">        }</span>
+
+        private static String formatLocation(TextComparisonResult.ParagraphSnippet snippet) {
+<span class="nc" id="L287">            LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc bnc" id="L288" title="All 4 branches missed.">            if (snippet.page() != null &amp;&amp; snippet.paragraphIndex() &gt; 0) {</span>
+<span class="nc" id="L289">                return i18n.get(&quot;compare.pageAndParagraph&quot;)</span>
+<span class="nc" id="L290">                        .replace(&quot;{page}&quot;, String.valueOf(snippet.page()))</span>
+<span class="nc" id="L291">                        .replace(&quot;{paragraph}&quot;, String.valueOf(snippet.paragraphIndex()));</span>
+            }
+<span class="nc bnc" id="L293" title="All 2 branches missed.">            if (snippet.page() != null) {</span>
+<span class="nc" id="L294">                return i18n.get(&quot;compare.page&quot;).replace(&quot;{page}&quot;, String.valueOf(snippet.page()));</span>
+            }
+<span class="nc" id="L296">            return i18n.get(&quot;compare.paragraph&quot;).replace(&quot;{paragraph}&quot;, String.valueOf(snippet.paragraphIndex()));</span>
+        }
+
+        private static String truncate(String text) {
+<span class="nc bnc" id="L300" title="All 2 branches missed.">            if (text == null) {</span>
+<span class="nc" id="L301">                return &quot;&quot;;</span>
+            }
+<span class="nc" id="L303">            String flat = text.replaceAll(&quot;\\s+&quot;, &quot; &quot;).strip();</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">            if (flat.length() &lt;= SNIPPET_CHAR_BUDGET) {</span>
+<span class="nc" id="L305">                return flat;</span>
+            }
+<span class="nc" id="L307">            int cut = flat.lastIndexOf(' ', SNIPPET_CHAR_BUDGET);</span>
+<span class="nc bnc" id="L308" title="All 2 branches missed.">            return flat.substring(0, cut &lt;= 0 ? SNIPPET_CHAR_BUDGET : cut).stripTrailing() + &quot;...&quot;;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

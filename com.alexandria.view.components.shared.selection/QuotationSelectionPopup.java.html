@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuotationSelectionPopup.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.shared.selection</a> &gt; <span class="el_source">QuotationSelectionPopup.java</span></div><h1>QuotationSelectionPopup.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.shared.selection;
+
+import com.alexandria.model.QuotationType;
+import com.alexandria.service.LocalizationService;
+
+import javafx.geometry.Point2D;
+import javafx.scene.control.Button;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+
+import java.util.function.Consumer;
+
+public final class QuotationSelectionPopup {
+    private final HBox root;
+    private final Button directButton;
+    private final Button indirectButton;
+    private final Button annotationButton;
+    private Pane attachedTo;
+
+<span class="nc" id="L20">    public QuotationSelectionPopup(Consumer&lt;QuotationType&gt; onSelect) {</span>
+<span class="nc" id="L21">        directButton = createTypeButton(</span>
+<span class="nc" id="L22">                () -&gt; onSelect.accept(QuotationType.DIRECT));</span>
+<span class="nc" id="L23">        indirectButton = createTypeButton(</span>
+<span class="nc" id="L24">                () -&gt; onSelect.accept(QuotationType.INDIRECT));</span>
+<span class="nc" id="L25">        annotationButton = createTypeButton(</span>
+<span class="nc" id="L26">                () -&gt; onSelect.accept(QuotationType.ANNOTATION));</span>
+
+<span class="nc" id="L28">        root = new HBox(6, directButton, indirectButton, annotationButton);</span>
+<span class="nc" id="L29">        root.getStyleClass().add(&quot;selection-popup&quot;);</span>
+<span class="nc" id="L30">        root.setManaged(false);</span>
+
+<span class="nc" id="L32">        refreshText();</span>
+<span class="nc" id="L33">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+<span class="nc" id="L34">    }</span>
+
+    private Button createTypeButton(Runnable action) {
+<span class="nc" id="L37">        Button button = new Button();</span>
+<span class="nc" id="L38">        button.getStyleClass().add(&quot;selection-popup-toggle&quot;);</span>
+<span class="nc" id="L39">        button.setOnAction(e -&gt; action.run());</span>
+<span class="nc" id="L40">        return button;</span>
+    }
+
+    private void refreshText() {
+<span class="nc" id="L44">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L45">        directButton.setText(i18n.get(QuotationType.DIRECT.getLocalizationKey()));</span>
+<span class="nc" id="L46">        indirectButton.setText(i18n.get(QuotationType.INDIRECT.getLocalizationKey()));</span>
+<span class="nc" id="L47">        annotationButton.setText(i18n.get(QuotationType.ANNOTATION.getLocalizationKey()));</span>
+<span class="nc" id="L48">        root.requestLayout();</span>
+<span class="nc" id="L49">    }</span>
+
+    public void showAt(Pane overlay, double screenX, double screenY) {
+<span class="nc" id="L52">        hide();</span>
+
+<span class="nc bnc" id="L54" title="All 4 branches missed.">        if (overlay == null || overlay.getScene() == null) {</span>
+<span class="nc" id="L55">            return;</span>
+        }
+
+<span class="nc" id="L58">        Point2D local = overlay.screenToLocal(screenX, screenY);</span>
+
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (local == null) {</span>
+<span class="nc" id="L61">            return;</span>
+        }
+
+<span class="nc" id="L64">        overlay.getChildren().add(root);</span>
+<span class="nc" id="L65">        attachedTo = overlay;</span>
+
+<span class="nc" id="L67">        root.applyCss();</span>
+<span class="nc" id="L68">        root.autosize();</span>
+
+<span class="nc" id="L70">        double overlayWidth = overlay.getWidth();</span>
+<span class="nc" id="L71">        double overlayHeight = overlay.getHeight();</span>
+
+<span class="nc" id="L73">        double x = local.getX();</span>
+<span class="nc" id="L74">        double y = local.getY();</span>
+
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (overlayWidth &gt; 0) {</span>
+<span class="nc" id="L77">            x = Math.max(4, Math.min(x, overlayWidth - root.getWidth() - 4));</span>
+        }
+
+<span class="nc bnc" id="L80" title="All 2 branches missed.">        if (overlayHeight &gt; 0) {</span>
+<span class="nc" id="L81">            y = Math.max(4, Math.min(y, overlayHeight - root.getHeight() - 4));</span>
+        }
+
+<span class="nc" id="L84">        root.relocate(x, y);</span>
+<span class="nc" id="L85">    }</span>
+
+    public void hide() {
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (attachedTo != null) {</span>
+<span class="nc" id="L89">            attachedTo.getChildren().remove(root);</span>
+<span class="nc" id="L90">            attachedTo = null;</span>
+        }
+<span class="nc" id="L92">    }</span>
+
+    public boolean isShowing() {
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        return attachedTo != null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentView.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.shared.document</a> &gt; <span class="el_source">DocumentView.java</span></div><h1>DocumentView.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.shared.document;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.BiFunction;
+
+import com.alexandria.model.FileType;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.analysis.SearchMatch;
+
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.event.EventHandler;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollBar;
+import javafx.scene.control.ToolBar;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+
+public class DocumentView extends BorderPane {
+<span class="fc" id="L28">        private final Label pageLabel = new Label();</span>
+<span class="fc" id="L29">        private final Button previous = new Button(&quot;‹&quot;);</span>
+<span class="fc" id="L30">        private final Button next = new Button(&quot;›&quot;);</span>
+<span class="fc" id="L31">        private final Button zoomOut = new Button(&quot;−&quot;);</span>
+<span class="fc" id="L32">        private final Button zoomIn = new Button(&quot;+&quot;);</span>
+<span class="fc" id="L33">        private final HBox trailingSlot = new HBox();</span>
+        private PdfDocumentRenderer pdfRenderer;
+        private TextDocumentRenderer textRenderer;
+        private boolean showingPdf;
+<span class="fc" id="L37">        private boolean selectionEnabled = true;</span>
+<span class="fc" id="L38">        private int currentPage = 1;</span>
+<span class="fc" id="L39">        private double zoom = 1.0;</span>
+<span class="pc" id="L40">        private BiFunction&lt;String, String, Integer&gt; onQuotationRequested = (quotationText, location) -&gt; null;</span>
+
+<span class="fc" id="L42">        public DocumentView() {</span>
+<span class="fc" id="L43">                getStyleClass().add(&quot;document-view&quot;);</span>
+<span class="fc" id="L44">                setMinSize(0, 0);</span>
+<span class="fc" id="L45">                setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);</span>
+<span class="fc" id="L46">                configureToolbar();</span>
+<span class="fc" id="L47">                updatePageInformation();</span>
+
+<span class="fc" id="L49">                LocalizationService.getInstance().addListener(locale -&gt; updatePageInformation());</span>
+
+                // When text selection is disabled, mouse input on the document itself is
+                // swallowed before the
+                // renderers see it (no live selection, no citation popup). Scrollbars and the
+                // toolbar keep working.
+<span class="fc" id="L55">                EventHandler&lt;MouseEvent&gt; selectionBlocker = event -&gt; {</span>
+<span class="nc bnc" id="L56" title="All 4 branches missed.">                        if (!selectionEnabled &amp;&amp; isDocumentContentTarget(event.getTarget())) {</span>
+<span class="nc" id="L57">                                event.consume();</span>
+                        }
+<span class="nc" id="L59">                };</span>
+<span class="fc" id="L60">                addEventFilter(MouseEvent.MOUSE_PRESSED, selectionBlocker);</span>
+<span class="fc" id="L61">                addEventFilter(MouseEvent.MOUSE_DRAGGED, selectionBlocker);</span>
+<span class="fc" id="L62">                addEventFilter(MouseEvent.MOUSE_RELEASED, selectionBlocker);</span>
+
+                // ctrl + scroll to zoom
+<span class="fc" id="L65">                addEventFilter(ScrollEvent.SCROLL, event -&gt; {</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">                        if (event.isControlDown()) {</span>
+<span class="nc" id="L67">                                event.consume();</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">                                if (event.getDeltaY() &gt; 0) {</span>
+<span class="nc" id="L69">                                        setZoom(zoom + 0.1);</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">                                } else if (event.getDeltaY() &lt; 0) {</span>
+<span class="nc" id="L71">                                        setZoom(zoom - 0.1);</span>
+                                }
+                        }
+<span class="nc" id="L74">                });</span>
+<span class="fc" id="L75">        }</span>
+
+        /**
+         * Enables/disables selecting text in the document (and with it the
+         * citation/annotation popup).
+         */
+        public void setSelectionEnabled(boolean enabled) {
+<span class="fc" id="L82">                selectionEnabled = enabled;</span>
+<span class="fc" id="L83">        }</span>
+
+        private boolean isDocumentContentTarget(Object target) {
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                if (!(target instanceof Node node)) {</span>
+<span class="nc" id="L87">                        return false;</span>
+                }
+<span class="nc" id="L89">                boolean insideDocument = false;</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">                for (Node current = node; current != null; current = current.getParent()) {</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">                        if (current instanceof ScrollBar) {</span>
+<span class="nc" id="L92">                                return false;</span>
+                        }
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                        if (current == getCenter()) {</span>
+<span class="nc" id="L95">                                insideDocument = true;</span>
+                        }
+                }
+<span class="nc" id="L98">                return insideDocument;</span>
+        }
+
+        private void configureToolbar() {
+<span class="fc" id="L102">                previous.getStyleClass().add(&quot;viewer-nav-button&quot;);</span>
+<span class="fc" id="L103">                next.getStyleClass().add(&quot;viewer-nav-button&quot;);</span>
+<span class="fc" id="L104">                zoomOut.getStyleClass().add(&quot;viewer-nav-button&quot;);</span>
+<span class="fc" id="L105">                zoomIn.getStyleClass().add(&quot;viewer-nav-button&quot;);</span>
+<span class="fc" id="L106">                pageLabel.getStyleClass().add(&quot;viewer-page-label&quot;);</span>
+
+<span class="pc" id="L108">                previous.setOnAction(e -&gt; previousPage());</span>
+<span class="pc" id="L109">                next.setOnAction(e -&gt; nextPage());</span>
+<span class="pc" id="L110">                zoomOut.setOnAction(e -&gt; setZoom(zoom - 0.1));</span>
+<span class="pc" id="L111">                zoomIn.setOnAction(e -&gt; setZoom(zoom + 0.1));</span>
+<span class="fc" id="L112">                previous.setDisable(true);</span>
+<span class="fc" id="L113">                next.setDisable(true);</span>
+
+<span class="fc" id="L115">                HBox zoomControls = new HBox(8, zoomOut, zoomIn);</span>
+<span class="fc" id="L116">                zoomControls.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="fc" id="L117">                HBox pageControls = new HBox(8, previous, pageLabel, next);</span>
+<span class="fc" id="L118">                pageControls.setAlignment(Pos.CENTER);</span>
+<span class="fc" id="L119">                pageControls.setMinWidth(Region.USE_PREF_SIZE);</span>
+<span class="fc" id="L120">                trailingSlot.setAlignment(Pos.CENTER_RIGHT);</span>
+
+                // Left and right slots share the free space equally so the page
+                // controls stay centred whatever is placed in the trailing slot.
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                for (HBox side : List.of(zoomControls, trailingSlot)) {</span>
+<span class="fc" id="L125">                        side.setPrefWidth(0);</span>
+<span class="fc" id="L126">                        HBox.setHgrow(side, Priority.ALWAYS);</span>
+<span class="fc" id="L127">                }</span>
+                // The name tag may shrink (it ellipsizes); the zoom buttons may not.
+<span class="fc" id="L129">                trailingSlot.setMinWidth(0);</span>
+
+<span class="fc" id="L131">                HBox content = new HBox(12, zoomControls, pageControls, trailingSlot);</span>
+<span class="fc" id="L132">                content.setAlignment(Pos.CENTER);</span>
+<span class="fc" id="L133">                HBox.setHgrow(content, Priority.ALWAYS);</span>
+
+<span class="fc" id="L135">                ToolBar toolbar = new ToolBar(content);</span>
+<span class="fc" id="L136">                toolbar.getStyleClass().add(&quot;viewer-toolbar&quot;);</span>
+                // Stretch the content across the whole toolbar so the right slot sits at
+                // the far right edge.
+<span class="fc" id="L139">                content.prefWidthProperty().bind(Bindings.createDoubleBinding(</span>
+<span class="fc" id="L140">                                () -&gt; Math.max(0, toolbar.getWidth()</span>
+<span class="fc" id="L141">                                                - toolbar.getPadding().getLeft()</span>
+<span class="fc" id="L142">                                                - toolbar.getPadding().getRight()),</span>
+<span class="fc" id="L143">                                toolbar.widthProperty(), toolbar.paddingProperty()));</span>
+<span class="fc" id="L144">                setBottom(toolbar);</span>
+<span class="fc" id="L145">        }</span>
+
+        /**
+         * Places a node (e.g. a document name tag) at the right end of the
+         * pagination/zoom toolbar.
+         */
+        public void setToolbarTrailing(Node node) {
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">                if (node == null) {</span>
+<span class="nc" id="L153">                        trailingSlot.getChildren().clear();</span>
+                } else {
+<span class="fc" id="L155">                        trailingSlot.getChildren().setAll(node);</span>
+                }
+<span class="fc" id="L157">        }</span>
+
+        public void loadDocument(String content, FileType fileType, Path sourcePath) {
+<span class="nc" id="L160">                dispose();</span>
+<span class="nc" id="L161">                currentPage = 1;</span>
+<span class="nc" id="L162">                zoom = 1.0;</span>
+<span class="nc bnc" id="L163" title="All 4 branches missed.">                showingPdf = fileType == FileType.PDF &amp;&amp; sourcePath != null;</span>
+
+<span class="nc bnc" id="L165" title="All 2 branches missed.">                if (showingPdf) {</span>
+<span class="nc" id="L166">                        pdfRenderer = new PdfDocumentRenderer();</span>
+<span class="nc" id="L167">                        pdfRenderer.setOnVisiblePageChanged(this::onPageChanged);</span>
+<span class="nc" id="L168">                        pdfRenderer.setOnQuotationRequested(onQuotationRequested);</span>
+<span class="nc" id="L169">                        pdfRenderer.setPdf(sourcePath);</span>
+<span class="nc" id="L170">                        setCenter(pdfRenderer.getNode());</span>
+                } else {
+<span class="nc" id="L172">                        textRenderer = new TextDocumentRenderer(content);</span>
+<span class="nc" id="L173">                        textRenderer.setOnVisiblePageChanged(this::onPageChanged);</span>
+<span class="nc" id="L174">                        textRenderer.setOnQuotationRequested(onQuotationRequested);</span>
+<span class="nc" id="L175">                        setCenter(textRenderer.getNode());</span>
+                }
+
+<span class="nc" id="L178">                BorderPane.setAlignment(getCenter(), Pos.CENTER);</span>
+<span class="nc" id="L179">                setZoom(zoom);</span>
+<span class="nc" id="L180">                updatePageInformation();</span>
+<span class="nc" id="L181">        }</span>
+
+        private void onPageChanged(int page) {
+<span class="nc" id="L184">                currentPage = Math.max(1, page);</span>
+<span class="nc" id="L185">                updatePageInformation();</span>
+<span class="nc" id="L186">        }</span>
+
+        private void previousPage() {
+<span class="nc" id="L189">                int total = getPageCount();</span>
+<span class="nc bnc" id="L190" title="All 2 branches missed.">                if (total &lt;= 0)</span>
+<span class="nc" id="L191">                        return;</span>
+<span class="nc" id="L192">                int target = Math.max(1, currentPage - 1);</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">                if (target != currentPage)</span>
+<span class="nc" id="L194">                        goToPage(target, null);</span>
+<span class="nc" id="L195">        }</span>
+
+        private void nextPage() {
+<span class="nc" id="L198">                int total = getPageCount();</span>
+<span class="nc bnc" id="L199" title="All 2 branches missed.">                if (total &lt;= 0)</span>
+<span class="nc" id="L200">                        return;</span>
+<span class="nc" id="L201">                int target = Math.min(total, currentPage + 1);</span>
+<span class="nc bnc" id="L202" title="All 2 branches missed.">                if (target != currentPage)</span>
+<span class="nc" id="L203">                        goToPage(target, null);</span>
+<span class="nc" id="L204">        }</span>
+
+        public void goToPage(Integer page, Integer paragraph) {
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">                if (page == null)</span>
+<span class="nc" id="L208">                        return;</span>
+<span class="pc bpc" id="L209" title="3 of 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null) {</span>
+<span class="nc" id="L210">                        pdfRenderer.goToPage(page, paragraph);</span>
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">                } else if (textRenderer != null) {</span>
+<span class="nc" id="L212">                        textRenderer.goToPage(page, paragraph);</span>
+                }
+<span class="fc" id="L214">        }</span>
+
+        public void jumpToPassage(Integer page, String passage) {
+<span class="nc bnc" id="L217" title="All 2 branches missed.">                if (page == null)</span>
+<span class="nc" id="L218">                        return;</span>
+
+<span class="nc" id="L220">                goToPage(page, null);</span>
+
+<span class="nc" id="L222">                Platform.runLater(() -&gt; {</span>
+                        try {
+<span class="nc bnc" id="L224" title="All 4 branches missed.">                                if (showingPdf &amp;&amp; pdfRenderer != null) {</span>
+<span class="nc" id="L225">                                        pdfRenderer.highlightPassage(passage);</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">                                } else if (textRenderer != null) {</span>
+<span class="nc" id="L227">                                        textRenderer.highlightPassage(page, passage);</span>
+                                }
+<span class="nc" id="L229">                        } catch (RuntimeException e) {</span>
+<span class="nc" id="L230">                                System.err.println(&quot;Could not highlight passage: &quot; + e.getMessage());</span>
+<span class="nc" id="L231">                        }</span>
+<span class="nc" id="L232">                });</span>
+<span class="nc" id="L233">        }</span>
+
+        private void setZoom(double value) {
+<span class="nc" id="L236">                zoom = Math.max(0.30, Math.min(2.0, value));</span>
+<span class="nc bnc" id="L237" title="All 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null) {</span>
+<span class="nc" id="L238">                        pdfRenderer.setZoom(zoom);</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">                } else if (textRenderer != null) {</span>
+<span class="nc" id="L240">                        textRenderer.setZoom(zoom);</span>
+                }
+<span class="nc" id="L242">        }</span>
+
+        private int getPageCount() {
+<span class="pc bpc" id="L245" title="3 of 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null)</span>
+<span class="nc" id="L246">                        return pdfRenderer.getPageCount();</span>
+<span class="pc bpc" id="L247" title="1 of 2 branches missed.">                if (textRenderer != null)</span>
+<span class="nc" id="L248">                        return textRenderer.getPageCount();</span>
+<span class="fc" id="L249">                return 0;</span>
+        }
+
+        private void updatePageInformation() {
+<span class="fc" id="L253">                int total = Math.max(1, getPageCount());</span>
+<span class="fc" id="L254">                currentPage = Math.max(1, Math.min(currentPage, total));</span>
+<span class="fc" id="L255">                pageLabel.setText(formatPageIndicator(currentPage, total));</span>
+<span class="pc bpc" id="L256" title="3 of 4 branches missed.">                previous.setDisable(total &lt;= 1 || currentPage &lt;= 1);</span>
+<span class="pc bpc" id="L257" title="3 of 4 branches missed.">                next.setDisable(total &lt;= 1 || currentPage &gt;= total);</span>
+<span class="fc" id="L258">        }</span>
+
+        private String formatPageIndicator(int current, int total) {
+<span class="fc" id="L261">                return LocalizationService.getInstance().get(&quot;analyse.pageIndicator&quot;)</span>
+<span class="fc" id="L262">                                .replace(&quot;{current}&quot;, String.valueOf(current))</span>
+<span class="fc" id="L263">                                .replace(&quot;{total}&quot;, String.valueOf(total));</span>
+        }
+
+        public void highlightPdfSearch(String searchTerm) {
+<span class="nc bnc" id="L267" title="All 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null)</span>
+<span class="nc" id="L268">                        pdfRenderer.highlightSearch(searchTerm);</span>
+<span class="nc" id="L269">        }</span>
+
+        public void showSearchMatches(List&lt;SearchMatch&gt; matches, int activeIndex) {
+<span class="pc bpc" id="L272" title="3 of 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null) {</span>
+<span class="nc" id="L273">                        pdfRenderer.highlightSearchMatches(matches, activeIndex);</span>
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">                } else if (textRenderer != null) {</span>
+<span class="nc" id="L275">                        textRenderer.highlightSearchMatches(matches, activeIndex);</span>
+                }
+<span class="fc" id="L277">        }</span>
+
+        public void clearSearchHighlights() {
+<span class="pc bpc" id="L280" title="3 of 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null) {</span>
+<span class="nc" id="L281">                        pdfRenderer.clearHighlights();</span>
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">                } else if (textRenderer != null) {</span>
+<span class="nc" id="L283">                        textRenderer.clearSearchHighlights();</span>
+                }
+<span class="fc" id="L285">        }</span>
+
+        public void highlightPassage(String passage) {
+<span class="nc" id="L288">                jumpToPassage(currentPage, passage);</span>
+<span class="nc" id="L289">        }</span>
+
+        public void highlightQuotation(int quotationId, String quotedText, String location) {
+<span class="nc bnc" id="L292" title="All 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null)</span>
+<span class="nc" id="L293">                        pdfRenderer.highlightQuotation(quotedText);</span>
+<span class="nc" id="L294">        }</span>
+
+        public void clearPdfHighlights() {
+<span class="nc bnc" id="L297" title="All 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null)</span>
+<span class="nc" id="L298">                        pdfRenderer.clearHighlights();</span>
+<span class="nc" id="L299">        }</span>
+
+        public void setOnQuotationRequested(BiFunction&lt;String, String, Integer&gt; handler) {
+<span class="pc bpc" id="L302" title="1 of 2 branches missed.">                onQuotationRequested = handler == null ? (quotationText, location) -&gt; null : handler;</span>
+<span class="pc bpc" id="L303" title="1 of 2 branches missed.">                if (pdfRenderer != null)</span>
+<span class="nc" id="L304">                        pdfRenderer.setOnQuotationRequested(onQuotationRequested);</span>
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">                if (textRenderer != null)</span>
+<span class="nc" id="L306">                        textRenderer.setOnQuotationRequested(onQuotationRequested);</span>
+<span class="fc" id="L307">        }</span>
+
+        public void removeQuotationHighlight(int quotationId) {
+<span class="pc bpc" id="L310" title="3 of 4 branches missed.">                if (showingPdf &amp;&amp; pdfRenderer != null) {</span>
+<span class="nc" id="L311">                        pdfRenderer.removeQuotationHighlight(quotationId);</span>
+<span class="pc bpc" id="L312" title="1 of 2 branches missed.">                } else if (textRenderer != null) {</span>
+<span class="nc" id="L313">                        textRenderer.removeQuotationHighlight(quotationId);</span>
+                }
+<span class="fc" id="L315">        }</span>
+
+        public void dispose() {
+<span class="pc bpc" id="L318" title="1 of 2 branches missed.">                if (pdfRenderer != null) {</span>
+<span class="nc" id="L319">                        pdfRenderer.dispose();</span>
+<span class="nc" id="L320">                        pdfRenderer = null;</span>
+                }
+<span class="pc bpc" id="L322" title="1 of 2 branches missed.">                if (textRenderer != null) {</span>
+<span class="nc" id="L323">                        textRenderer.dispose();</span>
+<span class="nc" id="L324">                        textRenderer = null;</span>
+                }
+
+<span class="fc" id="L327">                setCenter(null);</span>
+<span class="fc" id="L328">                showingPdf = false;</span>
+<span class="fc" id="L329">                currentPage = 1;</span>
+<span class="fc" id="L330">                zoom = 1.0;</span>
+<span class="fc" id="L331">                pageLabel.setText(formatPageIndicator(1, 1));</span>
+<span class="fc" id="L332">                previous.setDisable(true);</span>
+<span class="fc" id="L333">                next.setDisable(true);</span>
+<span class="fc" id="L334">        }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

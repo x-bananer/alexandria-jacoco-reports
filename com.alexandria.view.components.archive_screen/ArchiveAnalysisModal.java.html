@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchiveAnalysisModal.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.archive_screen</a> &gt; <span class="el_source">ArchiveAnalysisModal.java</span></div><h1>ArchiveAnalysisModal.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.archive_screen;
+
+import com.alexandria.model.ArchiveComparison;
+import com.alexandria.model.ArchiveTermAnalysis;
+import com.alexandria.model.ArchiveTextAnalysis;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.analysis.TermAnalysisResult;
+import com.alexandria.service.analysis.TermComparisonResult;
+import com.alexandria.service.analysis.TextAnalysisResult;
+import com.alexandria.service.analysis.TextComparisonResult;
+import com.alexandria.service.analysis.TextFragment;
+import com.alexandria.service.analysis.WordFrequency;
+import com.alexandria.view.components.shared.modal.Modal;
+
+import javafx.geometry.Insets;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+
+public class ArchiveAnalysisModal extends Modal {
+
+    private static final int SNIPPET_CHAR_BUDGET = 180;
+<span class="fc" id="L28">    private Runnable refreshContent = () -&gt; {</span>
+<span class="nc" id="L29">    };</span>
+
+<span class="fc" id="L31">    public ArchiveAnalysisModal() {</span>
+<span class="fc" id="L32">        LocalizationService.getInstance().addListener(locale -&gt; {</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">            if (isShowing()) {</span>
+<span class="nc" id="L34">                refreshContent.run();</span>
+            }
+<span class="nc" id="L36">        });</span>
+<span class="fc" id="L37">    }</span>
+
+    public void showTextAnalysis(ArchiveTextAnalysis analysis) {
+<span class="pc" id="L40">        refreshContent = () -&gt; showTextAnalysis(analysis);</span>
+<span class="fc" id="L41">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L42">        TextAnalysisResult result = analysis.getTextAnalysisResult();</span>
+
+<span class="fc" id="L44">        Label title = new Label(i18n.get(&quot;textAnalysis&quot;));</span>
+<span class="fc" id="L45">        title.getStyleClass().addAll(&quot;heading-lg&quot;, &quot;archive-modal-title&quot;);</span>
+<span class="fc" id="L46">        VBox content = new VBox(20, title);</span>
+
+<span class="fc" id="L48">        Label generalAnalysisTitle = new Label(i18n.get(&quot;archive.generalAnalysis&quot;));</span>
+<span class="fc" id="L49">        generalAnalysisTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="fc" id="L50">        GridPane statisticsTable = createTable(i18n.get(&quot;archive.statistic&quot;), i18n.get(&quot;archive.value&quot;));</span>
+<span class="fc" id="L51">        addTableRow(statisticsTable, 1, i18n.get(&quot;archive.totalWords&quot;), result.totalWords());</span>
+<span class="fc" id="L52">        addTableRow(statisticsTable, 2, i18n.get(&quot;archive.uniqueWords&quot;), result.uniqueWords());</span>
+<span class="fc" id="L53">        addTableRow(statisticsTable, 3, i18n.get(&quot;archive.sentences&quot;), result.totalSentences());</span>
+<span class="fc" id="L54">        addTableRow(statisticsTable, 4, i18n.get(&quot;archive.paragraphs&quot;), result.totalParagraphs());</span>
+<span class="fc" id="L55">        VBox generalAnalysis = new VBox(16, generalAnalysisTitle, statisticsTable);</span>
+
+<span class="fc" id="L57">        Label frequentWordsTitle = new Label(i18n.get(&quot;archive.frequentWords&quot;));</span>
+<span class="fc" id="L58">        frequentWordsTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="fc" id="L59">        VBox frequentWords = new VBox(16, frequentWordsTitle,</span>
+<span class="fc" id="L60">                createWordsTable(result.frequentWords(), false));</span>
+
+<span class="fc" id="L62">        Label fragmentsTitle = new Label(i18n.get(&quot;archive.importantFragments&quot;));</span>
+<span class="fc" id="L63">        fragmentsTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="fc" id="L64">        VBox fragments = new VBox(12);</span>
+
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        for (int index = 0; index &lt; result.importantFragments().size(); index++) {</span>
+<span class="fc" id="L67">            TextFragment fragment = result.importantFragments().get(index);</span>
+<span class="fc" id="L68">            Label fragmentLabel = new Label((index + 1) + &quot;. &quot; + fragment.text());</span>
+<span class="fc" id="L69">            fragmentLabel.getStyleClass().add(&quot;archive-fragment&quot;);</span>
+<span class="fc" id="L70">            fragmentLabel.setWrapText(true);</span>
+<span class="fc" id="L71">            fragments.getChildren().add(fragmentLabel);</span>
+
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            if (index &lt; result.importantFragments().size() - 1) {</span>
+<span class="fc" id="L74">                Separator divider = new Separator();</span>
+<span class="fc" id="L75">                divider.getStyleClass().add(&quot;archive-fragment-divider&quot;);</span>
+<span class="fc" id="L76">                fragments.getChildren().add(divider);</span>
+            }
+        }
+
+<span class="fc" id="L80">        VBox importantFragments = new VBox(16, fragmentsTitle, fragments);</span>
+<span class="fc" id="L81">        content.getChildren().addAll(generalAnalysis, frequentWords, importantFragments);</span>
+<span class="fc" id="L82">        showAnalysis(content);</span>
+<span class="fc" id="L83">    }</span>
+
+    public void showTermAnalysis(ArchiveTermAnalysis analysis) {
+<span class="pc" id="L86">        refreshContent = () -&gt; showTermAnalysis(analysis);</span>
+<span class="fc" id="L87">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L88">        TermAnalysisResult result = analysis.getTermAnalysisResult();</span>
+
+<span class="fc" id="L90">        Label title = new Label(i18n.get(&quot;termAnalysis&quot;));</span>
+<span class="fc" id="L91">        title.getStyleClass().addAll(&quot;heading-lg&quot;, &quot;archive-modal-title&quot;);</span>
+<span class="fc" id="L92">        Label analyzedTermLabel = new Label(i18n.get(&quot;archive.analyzedTerm&quot;));</span>
+<span class="fc" id="L93">        analyzedTermLabel.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="fc" id="L94">        Label term = new Label(result.term());</span>
+<span class="fc" id="L95">        term.getStyleClass().add(&quot;archive-modal-term&quot;);</span>
+<span class="fc" id="L96">        VBox analyzedTerm = new VBox(2, analyzedTermLabel, term);</span>
+<span class="fc" id="L97">        VBox termHeader = new VBox(16, title, analyzedTerm);</span>
+<span class="fc" id="L98">        VBox content = new VBox(20, termHeader);</span>
+
+<span class="fc" id="L100">        Label generalAnalysisTitle = new Label(i18n.get(&quot;archive.generalAnalysis&quot;));</span>
+<span class="fc" id="L101">        generalAnalysisTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="fc" id="L102">        GridPane statisticsTable = createTable(i18n.get(&quot;archive.statistic&quot;), i18n.get(&quot;archive.value&quot;));</span>
+<span class="fc" id="L103">        addTableRow(statisticsTable, 1, i18n.get(&quot;archive.occurrences&quot;), result.totalOccurrences());</span>
+<span class="fc" id="L104">        addTableRow(statisticsTable, 2, i18n.get(&quot;archive.perThousandWords&quot;), result.relativeFrequency());</span>
+<span class="fc" id="L105">        addTableRow(statisticsTable, 3, i18n.get(&quot;archive.sentences&quot;), result.sentenceCount());</span>
+<span class="fc" id="L106">        addTableRow(statisticsTable, 4, i18n.get(&quot;archive.paragraphs&quot;), result.paragraphCount());</span>
+<span class="fc" id="L107">        VBox generalAnalysis = new VBox(16, generalAnalysisTitle, statisticsTable);</span>
+
+<span class="fc" id="L109">        Label neighboringWordsTitle = new Label(i18n.get(&quot;archive.neighboringWords&quot;));</span>
+<span class="fc" id="L110">        neighboringWordsTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="fc" id="L111">        VBox neighboringWords = new VBox(16, neighboringWordsTitle,</span>
+<span class="fc" id="L112">                createWordsTable(result.neighboringWords(), true));</span>
+
+<span class="fc" id="L114">        content.getChildren().addAll(generalAnalysis, neighboringWords);</span>
+<span class="fc" id="L115">        showAnalysis(content);</span>
+<span class="fc" id="L116">    }</span>
+
+    public void showTextComparison(ArchiveComparison comparison) {
+<span class="nc" id="L119">        refreshContent = () -&gt; showTextComparison(comparison);</span>
+<span class="nc" id="L120">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L121">        TextComparisonResult result = comparison.textResult();</span>
+
+<span class="nc" id="L123">        Label title = new Label(i18n.get(&quot;textComparison&quot;));</span>
+<span class="nc" id="L124">        title.getStyleClass().addAll(&quot;heading-lg&quot;, &quot;archive-modal-title&quot;);</span>
+<span class="nc" id="L125">        Label texts = new Label(comparison.title());</span>
+<span class="nc" id="L126">        texts.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="nc" id="L127">        texts.setWrapText(true);</span>
+<span class="nc" id="L128">        VBox content = new VBox(20, new VBox(8, title, texts));</span>
+
+<span class="nc" id="L130">        Label summaryTitle = new Label(i18n.get(&quot;archive.similarity&quot;));</span>
+<span class="nc" id="L131">        summaryTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="nc" id="L132">        GridPane summaryTable = createTable(i18n.get(&quot;archive.statistic&quot;), i18n.get(&quot;archive.value&quot;));</span>
+<span class="nc" id="L133">        double score = result.similarityScore();</span>
+<span class="nc" id="L134">        addTableRow(summaryTable, 1, i18n.get(&quot;archive.similarityIndex&quot;), Math.round(score) + &quot;%&quot;);</span>
+<span class="nc" id="L135">        addTableRow(summaryTable, 2, i18n.get(&quot;archive.correlation&quot;), result.similarityAmount());</span>
+<span class="nc" id="L136">        VBox summary = new VBox(16, summaryTitle, summaryTable);</span>
+
+<span class="nc" id="L138">        Label wordsTitle = new Label(i18n.get(&quot;archive.mostFrequentSharedWords&quot;));</span>
+<span class="nc" id="L139">        wordsTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="nc" id="L140">        GridPane wordsTable = createTable(i18n.get(&quot;archive.word&quot;), i18n.get(&quot;archive.documentsHeader&quot;));</span>
+<span class="nc" id="L141">        int row = 1;</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">        for (TextComparisonResult.TextComparisonRow word : result.commonWords()) {</span>
+<span class="nc" id="L143">            addTableCell(wordsTable, 0, row, capitalize(word.word()), &quot;archive-table-cell&quot;);</span>
+<span class="nc" id="L144">            addTableCell(wordsTable, 1, row, countsForDocuments(word, result.textIds()), &quot;archive-table-cell&quot;);</span>
+<span class="nc" id="L145">            row++;</span>
+<span class="nc" id="L146">        }</span>
+<span class="nc" id="L147">        VBox sharedWords = new VBox(16, wordsTitle, wordsTable);</span>
+
+<span class="nc" id="L149">        Label paragraphsTitle = new Label(i18n.get(&quot;archive.keyParagraphs&quot;));</span>
+<span class="nc" id="L150">        paragraphsTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="nc" id="L151">        VBox paragraphs = new VBox(12);</span>
+<span class="nc" id="L152">        List&lt;TextComparisonResult.ParagraphMatch&gt; matches = result.similarParagraphs();</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        for (int index = 0; index &lt; matches.size(); index++) {</span>
+<span class="nc" id="L154">            TextComparisonResult.ParagraphMatch match = matches.get(index);</span>
+<span class="nc" id="L155">            Label score1 = new Label(i18n.get(&quot;archive.similarityScore&quot;).replace(&quot;{score}&quot;, String.format(&quot;%.0f&quot;, match.scorePercent())));</span>
+<span class="nc" id="L156">            score1.getStyleClass().add(&quot;heading-sm&quot;);</span>
+<span class="nc" id="L157">            paragraphs.getChildren().addAll(</span>
+                    score1,
+<span class="nc" id="L159">                    snippetLabel(i18n.get(&quot;archive.documentA&quot;), match.first()),</span>
+<span class="nc" id="L160">                    snippetLabel(i18n.get(&quot;archive.documentB&quot;), match.second()));</span>
+
+<span class="nc bnc" id="L162" title="All 2 branches missed.">            if (index &lt; matches.size() - 1) {</span>
+<span class="nc" id="L163">                Separator divider = new Separator();</span>
+<span class="nc" id="L164">                divider.getStyleClass().add(&quot;archive-fragment-divider&quot;);</span>
+<span class="nc" id="L165">                paragraphs.getChildren().add(divider);</span>
+            }
+        }
+<span class="nc" id="L168">        VBox keyParagraphs = new VBox(16, paragraphsTitle, paragraphs);</span>
+
+<span class="nc" id="L170">        content.getChildren().addAll(summary, sharedWords, keyParagraphs);</span>
+<span class="nc" id="L171">        showAnalysis(content);</span>
+<span class="nc" id="L172">    }</span>
+
+    public void showTermComparison(ArchiveComparison comparison) {
+<span class="nc" id="L175">        refreshContent = () -&gt; showTermComparison(comparison);</span>
+<span class="nc" id="L176">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L177">        TermComparisonResult result = comparison.termResult();</span>
+
+<span class="nc" id="L179">        Label title = new Label(i18n.get(&quot;termComparison&quot;));</span>
+<span class="nc" id="L180">        title.getStyleClass().addAll(&quot;heading-lg&quot;, &quot;archive-modal-title&quot;);</span>
+<span class="nc" id="L181">        Label comparedTermLabel = new Label(i18n.get(&quot;archive.comparedTerm&quot;));</span>
+<span class="nc" id="L182">        comparedTermLabel.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="nc" id="L183">        Label term = new Label(comparison.term());</span>
+<span class="nc" id="L184">        term.getStyleClass().add(&quot;archive-modal-term&quot;);</span>
+<span class="nc" id="L185">        VBox comparedTerm = new VBox(2, comparedTermLabel, term);</span>
+<span class="nc" id="L186">        VBox content = new VBox(20, new VBox(16, title, comparedTerm));</span>
+
+<span class="nc" id="L188">        Label occurrencesTitle = new Label(i18n.get(&quot;archive.occurrencesPerText&quot;));</span>
+<span class="nc" id="L189">        occurrencesTitle.getStyleClass().addAll(&quot;heading-md&quot;, &quot;archive-modal-section-title&quot;);</span>
+<span class="nc" id="L190">        GridPane table = createTable(i18n.get(&quot;archive.text&quot;), i18n.get(&quot;archive.occurrences&quot;));</span>
+<span class="nc" id="L191">        int row = 1;</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        for (TermComparisonResult.TermTextOccurrence occurrence : result.occurrencesPerText()) {</span>
+<span class="nc" id="L193">            addTableCell(table, 0, row, occurrence.textTitle(), &quot;archive-table-cell&quot;);</span>
+<span class="nc" id="L194">            addTableCell(table, 1, row,</span>
+<span class="nc" id="L195">                    occurrence.occurrences() + &quot; · &quot;</span>
+<span class="nc" id="L196">                            + String.format(&quot;%.2f / 1,000 words&quot;, occurrence.relativeFrequency()),</span>
+                    &quot;archive-table-cell&quot;);
+<span class="nc" id="L198">            row++;</span>
+<span class="nc" id="L199">        }</span>
+
+<span class="nc" id="L201">        content.getChildren().add(new VBox(16, occurrencesTitle, table));</span>
+<span class="nc" id="L202">        showAnalysis(content);</span>
+<span class="nc" id="L203">    }</span>
+
+    private Label snippetLabel(String documentName, TextComparisonResult.ParagraphSnippet snippet) {
+<span class="nc" id="L206">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">        String page = snippet.page() == null ? &quot;&quot; : i18n.get(&quot;archive.page&quot;).replace(&quot;{page}&quot;, String.valueOf(snippet.page())) + &quot; · &quot;;</span>
+<span class="nc" id="L208">        Label label = new Label(documentName + &quot; · &quot; + page + i18n.get(&quot;archive.paragraph&quot;).replace(&quot;{paragraph}&quot;, String.valueOf(snippet.paragraphIndex()))</span>
+<span class="nc" id="L209">                + &quot; &quot; + truncate(snippet.text()));</span>
+<span class="nc" id="L210">        label.getStyleClass().add(&quot;archive-fragment&quot;);</span>
+<span class="nc" id="L211">        label.setWrapText(true);</span>
+<span class="nc" id="L212">        return label;</span>
+    }
+
+    private String countsForDocuments(TextComparisonResult.TextComparisonRow row, List&lt;Integer&gt; textIds) {
+<span class="nc bnc" id="L216" title="All 4 branches missed.">        if (textIds == null || textIds.isEmpty()) {</span>
+<span class="nc" id="L217">            return String.valueOf(row.countsByTextId().values().stream().mapToInt(Integer::intValue).sum());</span>
+        }
+<span class="nc" id="L219">        StringBuilder counts = new StringBuilder();</span>
+<span class="nc bnc" id="L220" title="All 2 branches missed.">        for (int index = 0; index &lt; textIds.size(); index++) {</span>
+<span class="nc bnc" id="L221" title="All 2 branches missed.">            if (index &gt; 0) {</span>
+<span class="nc" id="L222">                counts.append(&quot; · &quot;);</span>
+            }
+<span class="nc" id="L224">            counts.append(row.countsByTextId().getOrDefault(textIds.get(index), 0));</span>
+        }
+<span class="nc" id="L226">        return counts.toString();</span>
+    }
+
+    private String truncate(String text) {
+<span class="nc bnc" id="L230" title="All 2 branches missed.">        if (text == null) {</span>
+<span class="nc" id="L231">            return &quot;&quot;;</span>
+        }
+<span class="nc" id="L233">        String flat = text.replaceAll(&quot;\\s+&quot;, &quot; &quot;).strip();</span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">        if (flat.length() &lt;= SNIPPET_CHAR_BUDGET) {</span>
+<span class="nc" id="L235">            return flat;</span>
+        }
+<span class="nc" id="L237">        int cut = flat.lastIndexOf(' ', SNIPPET_CHAR_BUDGET);</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">        return flat.substring(0, cut &lt;= 0 ? SNIPPET_CHAR_BUDGET : cut).stripTrailing() + &quot;...&quot;;</span>
+    }
+
+    private GridPane createTable(String firstHeader, String secondHeader) {
+<span class="fc" id="L242">        GridPane table = new GridPane();</span>
+<span class="fc" id="L243">        table.getStyleClass().add(&quot;archive-analysis-table&quot;);</span>
+
+<span class="fc" id="L245">        ColumnConstraints firstColumn = new ColumnConstraints();</span>
+<span class="fc" id="L246">        firstColumn.setPercentWidth(65);</span>
+<span class="fc" id="L247">        ColumnConstraints secondColumn = new ColumnConstraints();</span>
+<span class="fc" id="L248">        secondColumn.setPercentWidth(35);</span>
+<span class="fc" id="L249">        table.getColumnConstraints().addAll(firstColumn, secondColumn);</span>
+
+<span class="fc" id="L251">        addTableCell(table, 0, 0, firstHeader, &quot;archive-table-header&quot;);</span>
+<span class="fc" id="L252">        addTableCell(table, 1, 0, secondHeader, &quot;archive-table-header&quot;);</span>
+<span class="fc" id="L253">        return table;</span>
+    }
+
+    private void addTableRow(GridPane table, int row, String label, Object value) {
+<span class="fc" id="L257">        addTableCell(table, 0, row, label, &quot;archive-table-cell&quot;);</span>
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">        String formattedValue = (value instanceof Number number)</span>
+<span class="fc" id="L259">                ? com.alexandria.service.LocalizationService.getInstance().formatNumber(number.doubleValue())</span>
+<span class="pc" id="L260">                : String.valueOf(value);</span>
+<span class="fc" id="L261">        addTableCell(table, 1, row, formattedValue, &quot;archive-table-cell&quot;);</span>
+<span class="fc" id="L262">    }</span>
+
+    private Label addTableCell(GridPane table, int column, int row, String text, String styleClass) {
+<span class="fc" id="L265">        Label cell = new Label(text);</span>
+<span class="fc" id="L266">        cell.getStyleClass().add(styleClass);</span>
+<span class="fc" id="L267">        cell.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="fc" id="L268">        cell.setWrapText(true);</span>
+<span class="fc" id="L269">        table.add(cell, column, row);</span>
+<span class="fc" id="L270">        return cell;</span>
+    }
+
+    private GridPane createWordsTable(List&lt;WordFrequency&gt; words, boolean italicWords) {
+<span class="fc" id="L274">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L275">        GridPane table = createTable(i18n.get(&quot;archive.word&quot;), i18n.get(&quot;archive.count&quot;));</span>
+<span class="fc" id="L276">        int row = 1;</span>
+
+<span class="fc bfc" id="L278" title="All 2 branches covered.">        for (WordFrequency word : words) {</span>
+<span class="fc" id="L279">            Label wordLabel = addTableCell(table, 0, row, capitalize(word.word()), &quot;archive-table-cell&quot;);</span>
+
+<span class="fc bfc" id="L281" title="All 2 branches covered.">            if (italicWords) {</span>
+<span class="fc" id="L282">                wordLabel.getStyleClass().add(&quot;archive-neighboring-word&quot;);</span>
+            }
+
+<span class="fc" id="L285">            addTableCell(table, 1, row, com.alexandria.service.LocalizationService.getInstance().formatNumber(word.count()), &quot;archive-table-cell&quot;);</span>
+<span class="fc" id="L286">            row++;</span>
+<span class="fc" id="L287">        }</span>
+
+<span class="fc" id="L289">        return table;</span>
+    }
+
+    private String capitalize(String word) {
+<span class="pc bpc" id="L293" title="2 of 4 branches missed.">        if (word == null || word.isEmpty()) {</span>
+<span class="nc" id="L294">            return word;</span>
+        }
+
+<span class="fc" id="L297">        return word.substring(0, 1).toUpperCase() + word.substring(1);</span>
+    }
+
+    private void showAnalysis(VBox content) {
+<span class="fc" id="L301">        com.alexandria.service.LocalizationService.getInstance().apply(content);</span>
+<span class="fc" id="L302">        ScrollPane scroll = new ScrollPane(content);</span>
+<span class="fc" id="L303">        scroll.getStyleClass().add(&quot;shared-scroll&quot;);</span>
+<span class="fc" id="L304">        scroll.setFitToWidth(true);</span>
+<span class="fc" id="L305">        scroll.setPrefViewportHeight(520);</span>
+<span class="fc" id="L306">        scroll.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="fc" id="L307">        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);</span>
+<span class="fc" id="L308">        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);</span>
+
+<span class="fc" id="L310">        VBox analysisDialog = new VBox(scroll);</span>
+<span class="fc" id="L311">        analysisDialog.getStyleClass().addAll(&quot;modal-card&quot;, &quot;archive-analysis-modal&quot;);</span>
+<span class="fc" id="L312">        analysisDialog.setPadding(new Insets(24));</span>
+<span class="fc" id="L313">        analysisDialog.setPrefWidth(400);</span>
+<span class="fc" id="L314">        analysisDialog.setMaxWidth(400);</span>
+<span class="fc" id="L315">        show(analysisDialog);</span>
+<span class="fc" id="L316">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

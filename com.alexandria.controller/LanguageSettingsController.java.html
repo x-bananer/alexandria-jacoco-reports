@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LanguageSettingsController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.controller</a> &gt; <span class="el_source">LanguageSettingsController.java</span></div><h1>LanguageSettingsController.java</h1><pre class="source lang-java linenums">package com.alexandria.controller;
+
+import com.alexandria.model.Language;
+import com.alexandria.model.User;
+import com.alexandria.dao.UserDAO;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.utils.LanguageSettings;
+import com.alexandria.view.screens.SettingsScreen;
+
+public class LanguageSettingsController {
+
+    private final LocalizationService localizationService;
+    private final SettingsScreen settingsScreen;
+
+    private final UserDAO userDAO;
+    private User user;
+
+<span class="fc" id="L18">    public LanguageSettingsController(LocalizationService localizationService, SettingsScreen settingsScreen, UserDAO userDAO, User user) {</span>
+<span class="fc" id="L19">        this.localizationService = localizationService;</span>
+<span class="fc" id="L20">        this.settingsScreen = settingsScreen;</span>
+<span class="fc" id="L21">        this.userDAO = userDAO;</span>
+<span class="fc" id="L22">        this.user = user;</span>
+
+<span class="fc" id="L24">        settingsScreen.refreshText(localizationService);</span>
+<span class="fc" id="L25">        localizationService.apply(settingsScreen);</span>
+
+<span class="fc" id="L27">        this.settingsScreen.setOnLanguageChanged(this::applyLanguage);</span>
+<span class="fc" id="L28">    }</span>
+
+    public void setUser(User user) {
+<span class="nc" id="L31">        this.user = user;</span>
+<span class="nc" id="L32">    }</span>
+
+    public void applyLanguage(Language language) {
+<span class="pc bpc" id="L35" title="1 of 2 branches missed.">        if (language == null) {</span>
+<span class="nc" id="L36">            return;</span>
+        }
+<span class="fc" id="L38">        LanguageSettings.setLanguage(language);</span>
+
+<span class="fc" id="L40">        saveUserLangToDB(language);</span>
+
+<span class="fc" id="L42">        localizationService.setLocale(language.getLocale());</span>
+<span class="fc" id="L43">        settingsScreen.refreshText(localizationService);</span>
+<span class="fc" id="L44">        localizationService.apply(settingsScreen);</span>
+<span class="fc" id="L45">    }</span>
+
+    private void saveUserLangToDB(Language language) {
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">        if (user != null) {</span>
+			try {
+<span class="nc" id="L50">				userDAO.updateLocale(user.getId(), language);</span>
+<span class="nc" id="L51">				user.setLocale(language);</span>
+<span class="nc" id="L52">			} catch (java.sql.SQLException exception) {</span>
+<span class="nc" id="L53">				System.err.println(localizationService.get(&quot;sm.couldNotSaveUserLanguage&quot;));</span>
+<span class="nc" id="L54">			}</span>
+		}
+<span class="fc" id="L56">    }</span>
+
+    public LocalizationService getLocalizationService() {
+<span class="nc" id="L59">        return localizationService;</span>
+    }
+
+    public SettingsScreen getSettingsScreen() {
+<span class="nc" id="L63">        return settingsScreen;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

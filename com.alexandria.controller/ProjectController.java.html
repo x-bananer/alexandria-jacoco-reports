@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjectController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.controller</a> &gt; <span class="el_source">ProjectController.java</span></div><h1>ProjectController.java</h1><pre class="source lang-java linenums">package com.alexandria.controller;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import com.alexandria.dao.TextDAO;
+import com.alexandria.model.FileType;
+import com.alexandria.model.Text;
+import com.alexandria.model.User;
+import com.alexandria.service.FileStorageService;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.PdfService;
+import com.alexandria.view.components.shared.document.highlight.TextPaginator;
+import com.alexandria.view.components.side_navbar.new_project.NewProjectModal;
+
+public class ProjectController {
+
+    private static final long MAX_UPLOAD_FILE_SIZE = 50L * 1024 * 1024;
+
+    private final TextDAO textDAO;
+    private final PdfService pdfService;
+    private final FileStorageService fileStorageService;
+<span class="fc" id="L25">    private final UserSessionController session = UserSessionController.getInstance();</span>
+
+    public ProjectController(TextDAO textDAO, PdfService pdfService) {
+<span class="fc" id="L28">        this(textDAO, pdfService, new FileStorageService());</span>
+<span class="fc" id="L29">    }</span>
+
+<span class="fc" id="L31">    ProjectController(TextDAO textDAO, PdfService pdfService, FileStorageService fileStorageService) {</span>
+<span class="fc" id="L32">        this.textDAO = textDAO;</span>
+<span class="fc" id="L33">        this.pdfService = pdfService;</span>
+<span class="fc" id="L34">        this.fileStorageService = fileStorageService;</span>
+<span class="fc" id="L35">    }</span>
+
+    public Result createProject(NewProjectModal.CreatedProject created) {
+        try {
+            String content;
+<span class="fc" id="L40">            List&lt;Integer&gt; pageOffsets = List.of();</span>
+<span class="fc" id="L41">            File sourceFile = null;</span>
+<span class="fc" id="L42">            Path storedFile = null;</span>
+
+<span class="fc bfc" id="L44" title="All 2 branches covered.">            if (created.sourceType() == NewProjectModal.SourceType.PASTE) {</span>
+<span class="fc" id="L45">                content = created.textContent();</span>
+            } else {
+<span class="fc" id="L47">                File file = created.file();</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">                if (file == null)</span>
+<span class="fc" id="L49">                    throw new IllegalArgumentException(LocalizationService.getInstance().get(&quot;sm.noFileSelected&quot;));</span>
+
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">                if (file.length() &gt; MAX_UPLOAD_FILE_SIZE) {</span>
+<span class="nc" id="L52">                    throw new IllegalArgumentException(LocalizationService.getInstance().get(&quot;sm.fileTooLarge&quot;));</span>
+                }
+
+<span class="fc" id="L55">                sourceFile = file;</span>
+<span class="fc" id="L56">                String name = file.getName().toLowerCase();</span>
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                if (name.endsWith(&quot;.pdf&quot;)) {</span>
+                    PdfService.PagedText pagedText;
+
+                    try {
+<span class="fc" id="L62">                        pagedText = pdfService.extractTextWithPageBoundaries(file);</span>
+<span class="nc" id="L63">                    } catch (Exception e) {</span>
+<span class="nc" id="L64">                        throw new IllegalArgumentException(LocalizationService.getInstance().get(&quot;sm.damagedPdf&quot;));</span>
+<span class="fc" id="L65">                    }</span>
+
+<span class="fc" id="L67">                    content = pagedText.content();</span>
+<span class="fc" id="L68">                    pageOffsets = pagedText.pageOffsets();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                } else if (name.endsWith(&quot;.txt&quot;)) {</span>
+<span class="fc" id="L70">                    content = Files.readString(file.toPath());</span>
+                } else {
+<span class="fc" id="L72">                    throw new IllegalArgumentException(LocalizationService.getInstance().get(&quot;sm.unsupportedFileType&quot;));</span>
+                }
+            }
+
+<span class="fc" id="L76">            FileType fileType = resolveFileType(created);</span>
+
+<span class="fc bfc" id="L78" title="All 2 branches covered.">            if (fileType != FileType.PDF) {</span>
+<span class="fc" id="L79">                pageOffsets = TextPaginator.paginate(content, TextPaginator.CHARS_PER_PAGE);</span>
+            }
+
+<span class="fc" id="L82">            String fileName = resolveFileName(created);</span>
+<span class="fc" id="L83">            User user = session.getCurrentUser();</span>
+
+            // Guest: keep project in memory.
+<span class="fc bfc" id="L86" title="All 2 branches covered.">            if (user == null) {</span>
+<span class="fc" id="L87">                Text text = new Text(null, created.title(), fileName, fileType, content);</span>
+<span class="fc" id="L88">                return Result.ok(text, pageOffsets, sourceFile);</span>
+            }
+
+            // Logged-in user: persist project.
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            if (created.sourceType() == NewProjectModal.SourceType.UPLOAD) {</span>
+<span class="fc" id="L93">                storedFile = fileStorageService.saveFile(created.file(), user.getId());</span>
+            }
+
+<span class="fc" id="L96">            Text text = new Text(</span>
+<span class="fc" id="L97">                    user.getId(),</span>
+<span class="fc" id="L98">                    created.title(),</span>
+                    fileName,
+<span class="fc bfc" id="L100" title="All 2 branches covered.">                    storedFile == null ? null : storedFile.toString(),</span>
+                    fileType,
+                    content);
+<span class="fc" id="L103">            Text persisted = textDAO.create(text);</span>
+
+<span class="fc bfc" id="L105" title="All 2 branches covered.">            return Result.ok(persisted, pageOffsets, storedFile == null ? sourceFile : storedFile.toFile());</span>
+
+<span class="fc" id="L107">        } catch (Exception e) {</span>
+<span class="fc" id="L108">            return Result.error(e.getMessage());</span>
+        }
+    }
+
+    private FileType resolveFileType(NewProjectModal.CreatedProject created) {
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (created.sourceType() == NewProjectModal.SourceType.PASTE)</span>
+<span class="fc" id="L114">            return FileType.MANUAL;</span>
+
+<span class="fc" id="L116">        File file = created.file();</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (file == null)</span>
+<span class="nc" id="L118">            throw new IllegalArgumentException(LocalizationService.getInstance().get(&quot;sm.noFileSelected&quot;));</span>
+
+<span class="fc" id="L120">        String name = file.getName().toLowerCase();</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (name.endsWith(&quot;.pdf&quot;))</span>
+<span class="fc" id="L122">            return FileType.PDF;</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (name.endsWith(&quot;.txt&quot;))</span>
+<span class="fc" id="L124">            return FileType.TXT;</span>
+
+<span class="nc" id="L126">        throw new IllegalArgumentException(LocalizationService.getInstance().get(&quot;sm.unsupportedFileType&quot;));</span>
+    }
+
+    private String resolveFileName(NewProjectModal.CreatedProject created) {
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (created.sourceType() == NewProjectModal.SourceType.PASTE)</span>
+<span class="fc" id="L131">            return created.fileName();</span>
+
+<span class="fc" id="L133">        String provided = created.fileName();</span>
+<span class="pc bpc" id="L134" title="1 of 4 branches missed.">        return provided != null &amp;&amp; !provided.isBlank() ? provided : created.file().getName();</span>
+    }
+
+<span class="fc" id="L137">    public record Result(boolean success, String message, Text text, List&lt;Integer&gt; pageOffsets, File sourceFile) {</span>
+
+        public static Result ok(Text text, List&lt;Integer&gt; pageOffsets, File sourceFile) {
+<span class="fc" id="L140">            return new Result(true, null, text, pageOffsets, sourceFile);</span>
+        }
+
+        public static Result error(String message) {
+<span class="fc" id="L144">            return new Result(false, message, null, List.of(), null);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

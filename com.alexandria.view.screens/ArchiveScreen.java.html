@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchiveScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.screens</a> &gt; <span class="el_source">ArchiveScreen.java</span></div><h1>ArchiveScreen.java</h1><pre class="source lang-java linenums">package com.alexandria.view.screens;
+
+import com.alexandria.model.ArchiveTermAnalysis;
+import com.alexandria.model.ArchiveTextAnalysis;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.view.components.archive_screen.ArchiveAnalysisCard;
+import com.alexandria.view.components.archive_screen.ArchiveAnalysisModal;
+import com.alexandria.model.ArchiveComparison;
+import com.alexandria.view.components.shared.EmptyState;
+import com.alexandria.view.components.shared.SearchInput;
+import com.alexandria.view.components.shared.toggle.Toggle;
+import com.alexandria.view.components.shared.modal.ConfirmationAlert;
+
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+public class ArchiveScreen extends StackPane {
+
+    private final Toggle analysisFilter;
+    private final SearchInput searchInput;
+<span class="fc" id="L30">    private final FlowPane analysisCards = new FlowPane(16, 16);</span>
+<span class="fc" id="L31">    private final StackPane contentArea = new StackPane();</span>
+<span class="fc" id="L32">    private final BorderPane archiveLayout = new BorderPane();</span>
+    private final VBox archiveBody;
+<span class="fc" id="L34">    private final ArchiveAnalysisModal analysisModal = new ArchiveAnalysisModal();</span>
+<span class="fc" id="L35">    private final Label title = new Label();</span>
+<span class="fc" id="L36">    private final Label subtitle = new Label();</span>
+
+<span class="fc" id="L38">    private List&lt;ArchiveTextAnalysis&gt; textAnalyses = List.of();</span>
+<span class="fc" id="L39">    private List&lt;ArchiveTermAnalysis&gt; termAnalyses = List.of();</span>
+<span class="fc" id="L40">    private List&lt;ArchiveComparison&gt; textComparisons = List.of();</span>
+<span class="fc" id="L41">    private List&lt;ArchiveComparison&gt; termComparisons = List.of();</span>
+
+<span class="fc" id="L43">    private Consumer&lt;Integer&gt; onDeleteTextAnalysis = id -&gt; {</span>
+<span class="nc" id="L44">    };</span>
+<span class="fc" id="L45">    private Consumer&lt;Integer&gt; onDeleteTermAnalysis = id -&gt; {</span>
+<span class="nc" id="L46">    };</span>
+<span class="fc" id="L47">    private Consumer&lt;Integer&gt; onDeleteTextComparison = id -&gt; {</span>
+<span class="nc" id="L48">    };</span>
+<span class="fc" id="L49">    private Consumer&lt;Integer&gt; onDeleteTermComparison = id -&gt; {</span>
+<span class="nc" id="L50">    };</span>
+<span class="fc" id="L51">    private Runnable onShown = () -&gt; {</span>
+<span class="nc" id="L52">    };</span>
+
+<span class="fc" id="L54">    public ArchiveScreen() {</span>
+<span class="fc" id="L55">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L56">        analysisFilter = new Toggle(</span>
+<span class="fc" id="L57">                i18n.get(&quot;textAnalysis&quot;),</span>
+<span class="fc" id="L58">                i18n.get(&quot;termAnalysis&quot;),</span>
+<span class="fc" id="L59">                i18n.get(&quot;textComparison&quot;),</span>
+<span class="fc" id="L60">                i18n.get(&quot;termComparison&quot;));</span>
+<span class="fc" id="L61">        searchInput = new SearchInput(i18n.get(&quot;archive.search&quot;));</span>
+<span class="fc" id="L62">        archiveBody = buildBody();</span>
+
+<span class="fc" id="L64">        getStyleClass().add(&quot;content-screen&quot;);</span>
+<span class="fc" id="L65">        searchInput.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="fc" id="L67">        archiveLayout.setTop(buildHeader());</span>
+<span class="fc" id="L68">        archiveLayout.setCenter(archiveBody);</span>
+<span class="fc" id="L69">        archiveLayout.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);</span>
+
+<span class="fc" id="L71">        getChildren().addAll(archiveLayout, analysisModal);</span>
+<span class="fc" id="L72">        StackPane.setAlignment(archiveLayout, Pos.CENTER);</span>
+<span class="fc" id="L73">        StackPane.setAlignment(analysisModal, Pos.CENTER);</span>
+<span class="fc" id="L74">        analysisModal.prefWidthProperty().bind(widthProperty());</span>
+<span class="fc" id="L75">        analysisModal.prefHeightProperty().bind(heightProperty());</span>
+
+<span class="fc" id="L77">        configureActions();</span>
+<span class="fc" id="L78">        refreshText();</span>
+<span class="pc" id="L79">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+
+<span class="fc" id="L81">        sceneProperty().addListener((observable, oldScene, newScene) -&gt; {</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">            if (newScene != null) {</span>
+<span class="nc" id="L83">                onShown.run();</span>
+            }
+<span class="nc" id="L85">        });</span>
+<span class="fc" id="L86">    }</span>
+
+    public void refreshText() {
+<span class="fc" id="L89">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L90">        title.setText(i18n.get(&quot;archive&quot;));</span>
+<span class="fc" id="L91">        subtitle.setText(i18n.get(&quot;archive.subtitle&quot;));</span>
+<span class="fc" id="L92">        analysisFilter.setLabels(</span>
+<span class="fc" id="L93">                i18n.get(&quot;textAnalysis&quot;),</span>
+<span class="fc" id="L94">                i18n.get(&quot;termAnalysis&quot;),</span>
+<span class="fc" id="L95">                i18n.get(&quot;textComparison&quot;),</span>
+<span class="fc" id="L96">                i18n.get(&quot;termComparison&quot;));</span>
+<span class="fc" id="L97">        searchInput.setPromptText(i18n.get(&quot;archive.search&quot;));</span>
+<span class="fc" id="L98">        showStatistics();</span>
+<span class="fc" id="L99">    }</span>
+
+    private VBox buildHeader() {
+<span class="fc" id="L102">        title.getStyleClass().add(&quot;heading-xl&quot;);</span>
+
+<span class="fc" id="L104">        subtitle.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="fc" id="L105">        subtitle.getStyleClass().add(&quot;archive-subtitle&quot;);</span>
+
+<span class="fc" id="L107">        VBox header = new VBox(6, title, subtitle);</span>
+<span class="fc" id="L108">        header.getStyleClass().add(&quot;content-screen-header&quot;);</span>
+<span class="fc" id="L109">        return header;</span>
+    }
+
+    private VBox buildBody() {
+<span class="fc" id="L113">        VBox body = new VBox(contentArea);</span>
+<span class="fc" id="L114">        body.getStyleClass().add(&quot;content-screen-body&quot;);</span>
+<span class="fc" id="L115">        VBox.setVgrow(contentArea, Priority.ALWAYS);</span>
+<span class="fc" id="L116">        return body;</span>
+    }
+
+    private void configureActions() {
+<span class="fc" id="L120">        analysisFilter.setOnToggle(index -&gt; showStatistics());</span>
+<span class="fc" id="L121">        searchInput.textProperty().addListener((observable, oldText, newText) -&gt; showStatistics());</span>
+<span class="fc" id="L122">    }</span>
+
+    public void setTextAnalyses(List&lt;ArchiveTextAnalysis&gt; textAnalyses) {
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        this.textAnalyses = textAnalyses == null ? List.of() : List.copyOf(textAnalyses);</span>
+<span class="fc" id="L126">        showStatistics();</span>
+<span class="fc" id="L127">    }</span>
+
+    public void setTermAnalyses(List&lt;ArchiveTermAnalysis&gt; termAnalyses) {
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        this.termAnalyses = termAnalyses == null ? List.of() : List.copyOf(termAnalyses);</span>
+<span class="fc" id="L131">        showStatistics();</span>
+<span class="fc" id="L132">    }</span>
+
+    public void setTextComparisons(List&lt;ArchiveComparison&gt; textComparisons) {
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        this.textComparisons = textComparisons == null ? List.of() : List.copyOf(textComparisons);</span>
+<span class="nc" id="L136">        showStatistics();</span>
+<span class="nc" id="L137">    }</span>
+
+    public void setTermComparisons(List&lt;ArchiveComparison&gt; termComparisons) {
+<span class="nc bnc" id="L140" title="All 2 branches missed.">        this.termComparisons = termComparisons == null ? List.of() : List.copyOf(termComparisons);</span>
+<span class="nc" id="L141">        showStatistics();</span>
+<span class="nc" id="L142">    }</span>
+
+    public void setOnDeleteTextAnalysis(Consumer&lt;Integer&gt; handler) {
+<span class="nc bnc" id="L145" title="All 2 branches missed.">        onDeleteTextAnalysis = handler == null ? id -&gt; {</span>
+<span class="nc" id="L146">        } : handler;</span>
+<span class="nc" id="L147">    }</span>
+
+    public void setOnDeleteTermAnalysis(Consumer&lt;Integer&gt; handler) {
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        onDeleteTermAnalysis = handler == null ? id -&gt; {</span>
+<span class="nc" id="L151">        } : handler;</span>
+<span class="nc" id="L152">    }</span>
+
+    public void setOnDeleteTextComparison(Consumer&lt;Integer&gt; handler) {
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        onDeleteTextComparison = handler == null ? id -&gt; {</span>
+<span class="nc" id="L156">        } : handler;</span>
+<span class="nc" id="L157">    }</span>
+
+    public void setOnDeleteTermComparison(Consumer&lt;Integer&gt; handler) {
+<span class="nc bnc" id="L160" title="All 2 branches missed.">        onDeleteTermComparison = handler == null ? id -&gt; {</span>
+<span class="nc" id="L161">        } : handler;</span>
+<span class="nc" id="L162">    }</span>
+
+    public void setOnShown(Runnable handler) {
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        onShown = handler == null ? () -&gt; {</span>
+<span class="nc" id="L166">        } : handler;</span>
+<span class="nc" id="L167">    }</span>
+
+    public void showSignInMessage() {
+<span class="fc" id="L170">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L171">        EmptyState emptyState = new EmptyState(</span>
+<span class="fc" id="L172">                i18n.get(&quot;archive.signInTitle&quot;),</span>
+<span class="fc" id="L173">                i18n.get(&quot;archive.signInSubtitle&quot;));</span>
+<span class="fc" id="L174">        archiveLayout.setCenter(emptyState);</span>
+<span class="fc" id="L175">        BorderPane.setAlignment(emptyState, Pos.CENTER);</span>
+<span class="fc" id="L176">    }</span>
+
+    private void showStatistics() {
+<span class="fc" id="L179">        archiveLayout.setCenter(archiveBody);</span>
+
+<span class="fc" id="L181">        analysisCards.getChildren().clear();</span>
+<span class="fc" id="L182">        LocalizationService i18n = LocalizationService.getInstance();</span>
+
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        if (analysisFilter.getSelectedIndex() == 0) {</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">            for (ArchiveTextAnalysis analysis : textAnalyses) {</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">                if (matchesSearch(</span>
+<span class="fc" id="L187">                        analysis.getProjectTitle(),</span>
+<span class="fc" id="L188">                        analysis.getSourceFileName())) {</span>
+<span class="fc" id="L189">                    ArchiveAnalysisCard card = new ArchiveAnalysisCard(analysis);</span>
+<span class="fc" id="L190">                    card.getDeleteButton().setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L191" title="All 2 branches missed.">                        if (ConfirmationAlert.show(</span>
+<span class="nc" id="L192">                                i18n.get(&quot;cm.deleteAnalysisTitle&quot;),</span>
+<span class="nc" id="L193">                                i18n.get(&quot;cm.deleteAnalysisQuestion&quot;),</span>
+<span class="nc" id="L194">                                i18n.get(&quot;cm.permanentActionWarning&quot;))) {</span>
+<span class="nc" id="L195">                            onDeleteTextAnalysis.accept(analysis.getId());</span>
+                        }
+<span class="nc" id="L197">                    });</span>
+<span class="pc" id="L198">                    card.getOpenButton().setOnAction(event -&gt; analysisModal.showTextAnalysis(analysis));</span>
+<span class="fc" id="L199">                    analysisCards.getChildren().add(card);</span>
+                }
+<span class="fc" id="L201">            }</span>
+        }
+
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        if (analysisFilter.getSelectedIndex() == 1) {</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">            for (ArchiveTermAnalysis analysis : termAnalyses) {</span>
+<span class="pc bpc" id="L206" title="1 of 2 branches missed.">                if (matchesSearch(</span>
+<span class="fc" id="L207">                        analysis.getProjectTitle(),</span>
+<span class="fc" id="L208">                        analysis.getSourceFileName(),</span>
+<span class="fc" id="L209">                        analysis.getTerm())) {</span>
+<span class="fc" id="L210">                    ArchiveAnalysisCard card = new ArchiveAnalysisCard(analysis);</span>
+<span class="fc" id="L211">                    card.getDeleteButton().setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L212" title="All 2 branches missed.">                        if (ConfirmationAlert.show(</span>
+<span class="nc" id="L213">                                i18n.get(&quot;cm.deleteAnalysisTitle&quot;),</span>
+<span class="nc" id="L214">                                i18n.get(&quot;cm.deleteAnalysisQuestion&quot;),</span>
+<span class="nc" id="L215">                                i18n.get(&quot;cm.permanentActionWarning&quot;))) {</span>
+<span class="nc" id="L216">                            onDeleteTermAnalysis.accept(analysis.getId());</span>
+                        }
+<span class="nc" id="L218">                    });</span>
+<span class="pc" id="L219">                    card.getOpenButton().setOnAction(event -&gt; analysisModal.showTermAnalysis(analysis));</span>
+<span class="fc" id="L220">                    analysisCards.getChildren().add(card);</span>
+                }
+<span class="fc" id="L222">            }</span>
+        }
+
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">        if (analysisFilter.getSelectedIndex() == 2) {</span>
+<span class="nc bnc" id="L226" title="All 2 branches missed.">            for (ArchiveComparison comparison : textComparisons) {</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">                if (matchesSearch(comparison.title(), comparison.sources())) {</span>
+<span class="nc" id="L228">                    ArchiveAnalysisCard card = new ArchiveAnalysisCard(comparison);</span>
+<span class="nc" id="L229">                    card.getDeleteButton().setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L230" title="All 2 branches missed.">                        if (ConfirmationAlert.show(</span>
+<span class="nc" id="L231">                                i18n.get(&quot;cm.deleteComparisonTitle&quot;),</span>
+<span class="nc" id="L232">                                i18n.get(&quot;cm.deleteComparisonQuestion&quot;),</span>
+<span class="nc" id="L233">                                i18n.get(&quot;cm.permanentActionWarning&quot;))) {</span>
+<span class="nc" id="L234">                            onDeleteTextComparison.accept(comparison.id());</span>
+                        }
+<span class="nc" id="L236">                    });</span>
+<span class="nc" id="L237">                    card.getOpenButton().setOnAction(event -&gt; analysisModal.showTextComparison(comparison));</span>
+<span class="nc" id="L238">                    analysisCards.getChildren().add(card);</span>
+                }
+<span class="nc" id="L240">            }</span>
+        }
+
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">        if (analysisFilter.getSelectedIndex() == 3) {</span>
+<span class="nc bnc" id="L244" title="All 2 branches missed.">            for (ArchiveComparison comparison : termComparisons) {</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">                if (matchesSearch(comparison.title(), comparison.sources(), comparison.term())) {</span>
+<span class="nc" id="L246">                    ArchiveAnalysisCard card = new ArchiveAnalysisCard(comparison);</span>
+<span class="nc" id="L247">                    card.getDeleteButton().setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L248" title="All 2 branches missed.">                        if (ConfirmationAlert.show(</span>
+<span class="nc" id="L249">                                i18n.get(&quot;cm.deleteComparisonTitle&quot;),</span>
+<span class="nc" id="L250">                                i18n.get(&quot;cm.deleteComparisonQuestion&quot;),</span>
+<span class="nc" id="L251">                                i18n.get(&quot;cm.permanentActionWarning&quot;))) {</span>
+<span class="nc" id="L252">                            onDeleteTermComparison.accept(comparison.id());</span>
+                        }
+<span class="nc" id="L254">                    });</span>
+<span class="nc" id="L255">                    card.getOpenButton().setOnAction(event -&gt; analysisModal.showTermComparison(comparison));</span>
+<span class="nc" id="L256">                    analysisCards.getChildren().add(card);</span>
+                }
+<span class="nc" id="L258">            }</span>
+        }
+
+<span class="fc" id="L261">        StackPane statisticsContent = new StackPane();</span>
+<span class="fc" id="L262">        statisticsContent.getStyleClass().add(&quot;archive-content&quot;);</span>
+
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        if (analysisCards.getChildren().isEmpty()) {</span>
+<span class="fc" id="L265">            EmptyState empty = new EmptyState(</span>
+<span class="fc" id="L266">                    emptyStatisticsMessage(),</span>
+<span class="fc" id="L267">                    emptyStatisticsSubtitle());</span>
+<span class="fc" id="L268">            statisticsContent.getChildren().add(empty);</span>
+<span class="fc" id="L269">            StackPane.setAlignment(empty, Pos.CENTER);</span>
+<span class="fc" id="L270">        } else {</span>
+<span class="fc" id="L271">            ScrollPane cardsScroll = new ScrollPane(analysisCards);</span>
+<span class="fc" id="L272">            cardsScroll.getStyleClass().add(&quot;shared-scroll&quot;);</span>
+<span class="fc" id="L273">            cardsScroll.setFitToWidth(true);</span>
+<span class="fc" id="L274">            cardsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);</span>
+<span class="fc" id="L275">            cardsScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);</span>
+<span class="fc" id="L276">            statisticsContent.getChildren().add(cardsScroll);</span>
+        }
+
+<span class="fc" id="L279">        VBox statistics = new VBox(18, analysisFilter, searchInput, statisticsContent);</span>
+<span class="fc" id="L280">        VBox.setVgrow(statisticsContent, Priority.ALWAYS);</span>
+
+<span class="fc" id="L282">        contentArea.getChildren().setAll(statistics);</span>
+<span class="fc" id="L283">    }</span>
+
+    private String emptyStatisticsMessage() {
+<span class="fc" id="L286">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">        if (!searchInput.getText().isBlank()) {</span>
+<span class="fc" id="L288">            return i18n.get(&quot;nothingFound&quot;);</span>
+        }
+
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">        if (analysisFilter.getSelectedIndex() == 1) {</span>
+<span class="nc" id="L292">            return i18n.get(&quot;archive.noSavedTermAnalyses&quot;);</span>
+        }
+<span class="pc bpc" id="L294" title="1 of 2 branches missed.">        if (analysisFilter.getSelectedIndex() == 2) {</span>
+<span class="nc" id="L295">            return i18n.get(&quot;archive.noSavedTextComparisons&quot;);</span>
+        }
+<span class="pc bpc" id="L297" title="1 of 2 branches missed.">        if (analysisFilter.getSelectedIndex() == 3) {</span>
+<span class="nc" id="L298">            return i18n.get(&quot;archive.noSavedTermComparisons&quot;);</span>
+        }
+<span class="fc" id="L300">        return i18n.get(&quot;archive.noSavedTextAnalyses&quot;);</span>
+    }
+
+    private String emptyStatisticsSubtitle() {
+<span class="fc" id="L304">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">        if (!searchInput.getText().isBlank()) {</span>
+<span class="fc" id="L306">            return i18n.get(&quot;tryChangingSearchQuery&quot;);</span>
+        }
+
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">        if (analysisFilter.getSelectedIndex() &gt;= 2) {</span>
+<span class="nc" id="L310">            return i18n.get(&quot;archive.runAndSaveComparison&quot;);</span>
+        }
+<span class="fc" id="L312">        return i18n.get(&quot;archive.runAndSaveAnalysis&quot;);</span>
+    }
+
+    private boolean matchesSearch(String... values) {
+<span class="fc" id="L316">        String searchText = searchInput.getText().trim().toLowerCase();</span>
+
+<span class="fc bfc" id="L318" title="All 2 branches covered.">        if (searchText.isEmpty()) {</span>
+<span class="fc" id="L319">            return true;</span>
+        }
+
+<span class="fc bfc" id="L322" title="All 2 branches covered.">        for (String value : values) {</span>
+<span class="pc bpc" id="L323" title="2 of 4 branches missed.">            if (value != null &amp;&amp; value.toLowerCase().contains(searchText)) {</span>
+<span class="nc" id="L324">                return true;</span>
+            }
+        }
+
+<span class="fc" id="L328">        return false;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

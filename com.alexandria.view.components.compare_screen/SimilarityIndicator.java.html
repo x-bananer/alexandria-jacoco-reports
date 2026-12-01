@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SimilarityIndicator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.compare_screen</a> &gt; <span class="el_source">SimilarityIndicator.java</span></div><h1>SimilarityIndicator.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.compare_screen;
+
+import com.alexandria.service.LocalizationService;
+
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+public class SimilarityIndicator extends HBox {
+
+    private static final String HIGH = &quot;similarity-badge-high&quot;;
+    private static final String MODERATE = &quot;similarity-badge-moderate&quot;;
+    private static final String LOW = &quot;similarity-badge-low&quot;;
+
+<span class="fc" id="L20">    private final Label caption = new Label();</span>
+<span class="fc" id="L21">    private final Label percentLabel = new Label(&quot;--&quot;);</span>
+<span class="fc" id="L22">    private final Label levelBadge = new Label();</span>
+<span class="fc" id="L23">    private final DoubleProperty fraction = new SimpleDoubleProperty(0);</span>
+
+    private Double currentPercent;
+    private String currentSimilarityAmount;
+
+<span class="fc" id="L28">    public SimilarityIndicator() {</span>
+<span class="fc" id="L29">        getStyleClass().add(&quot;similarity-indicator&quot;);</span>
+<span class="fc" id="L30">        setAlignment(Pos.CENTER_LEFT);</span>
+<span class="fc" id="L31">        setSpacing(12);</span>
+
+<span class="fc" id="L33">        caption.getStyleClass().add(&quot;heading-md&quot;);</span>
+
+<span class="fc" id="L35">        percentLabel.getStyleClass().add(&quot;similarity-percent&quot;);</span>
+<span class="fc" id="L36">        levelBadge.getStyleClass().add(&quot;similarity-badge&quot;);</span>
+
+<span class="fc" id="L38">        HBox valueRow = new HBox(8, percentLabel, levelBadge);</span>
+<span class="fc" id="L39">        valueRow.setAlignment(Pos.CENTER_LEFT);</span>
+
+<span class="fc" id="L41">        Region fill = new Region();</span>
+<span class="fc" id="L42">        fill.getStyleClass().add(&quot;meter-fill&quot;);</span>
+
+<span class="fc" id="L44">        StackPane track = new StackPane(fill);</span>
+<span class="fc" id="L45">        track.getStyleClass().add(&quot;meter-track&quot;);</span>
+<span class="fc" id="L46">        track.setPrefSize(0, 6);</span>
+<span class="fc" id="L47">        track.setMinHeight(6);</span>
+<span class="fc" id="L48">        track.setMaxHeight(6);</span>
+<span class="fc" id="L49">        StackPane.setAlignment(fill, Pos.CENTER_LEFT);</span>
+<span class="fc" id="L50">        fill.maxWidthProperty().bind(track.widthProperty().multiply(fraction));</span>
+
+<span class="fc" id="L52">        getChildren().addAll(caption, new VBox(4, valueRow, track));</span>
+
+<span class="fc" id="L54">        refreshText();</span>
+<span class="fc" id="L55">        clear();</span>
+<span class="fc" id="L56">    }</span>
+
+    public void refreshText() {
+<span class="fc" id="L59">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L60">        caption.setText(i18n.get(&quot;compare.similarityIndex&quot;));</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (currentPercent != null) {</span>
+<span class="nc" id="L62">            setSimilarity(currentPercent, currentSimilarityAmount);</span>
+        }
+<span class="fc" id="L64">    }</span>
+
+    public void setSimilarity(Double percent, String similarityAmount) {
+<span class="nc" id="L67">        this.currentPercent = percent;</span>
+<span class="nc" id="L68">        this.currentSimilarityAmount = similarityAmount;</span>
+
+<span class="nc bnc" id="L70" title="All 4 branches missed.">        if (percent == null || percent.isNaN()) {</span>
+<span class="nc" id="L71">            clear();</span>
+<span class="nc" id="L72">            return;</span>
+        }
+
+<span class="nc" id="L75">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L76">        double value = Math.max(0, Math.min(100, percent));</span>
+
+<span class="nc" id="L78">        percentLabel.setText(Math.round(value) + &quot;%&quot;);</span>
+<span class="nc" id="L79">        fraction.set(value / 100);</span>
+
+<span class="nc" id="L81">        levelBadge.getStyleClass().removeAll(HIGH, MODERATE, LOW);</span>
+
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if (&quot;High&quot;.equalsIgnoreCase(similarityAmount)) {</span>
+<span class="nc" id="L84">            levelBadge.setText(i18n.get(&quot;compare.highCorrelation&quot;));</span>
+<span class="nc" id="L85">            levelBadge.getStyleClass().add(HIGH);</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        } else if (&quot;Moderate&quot;.equalsIgnoreCase(similarityAmount)) {</span>
+<span class="nc" id="L87">            levelBadge.setText(i18n.get(&quot;compare.moderateCorrelation&quot;));</span>
+<span class="nc" id="L88">            levelBadge.getStyleClass().add(MODERATE);</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        } else if (&quot;Low&quot;.equalsIgnoreCase(similarityAmount)) {</span>
+<span class="nc" id="L90">            levelBadge.setText(i18n.get(&quot;compare.lowCorrelation&quot;));</span>
+<span class="nc" id="L91">            levelBadge.getStyleClass().add(LOW);</span>
+        } else {
+<span class="nc" id="L93">            levelBadge.setVisible(false);</span>
+<span class="nc" id="L94">            levelBadge.setManaged(false);</span>
+<span class="nc" id="L95">            return;</span>
+        }
+
+<span class="nc" id="L98">        levelBadge.setVisible(true);</span>
+<span class="nc" id="L99">        levelBadge.setManaged(true);</span>
+<span class="nc" id="L100">    }</span>
+
+    public void clear() {
+<span class="fc" id="L103">        currentPercent = null;</span>
+<span class="fc" id="L104">        currentSimilarityAmount = null;</span>
+<span class="fc" id="L105">        percentLabel.setText(&quot;--&quot;);</span>
+<span class="fc" id="L106">        fraction.set(0);</span>
+<span class="fc" id="L107">        levelBadge.setVisible(false);</span>
+<span class="fc" id="L108">        levelBadge.setManaged(false);</span>
+<span class="fc" id="L109">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

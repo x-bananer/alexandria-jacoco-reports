@@ -1,0 +1,391 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MainController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.controller</a> &gt; <span class="el_source">MainController.java</span></div><h1>MainController.java</h1><pre class="source lang-java linenums">package com.alexandria.controller;
+
+import java.io.File;
+import java.util.Arrays;
+import java.util.List;
+
+import com.alexandria.dao.TextDAO;
+import com.alexandria.dao.UserDAO;
+import com.alexandria.model.FileType;
+import com.alexandria.model.Language;
+import com.alexandria.model.Text;
+import com.alexandria.service.FileStorageService;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.PdfService;
+import com.alexandria.service.SearchService;
+import com.alexandria.service.TermAnalysisService;
+import com.alexandria.service.TextAnalysisService;
+import com.alexandria.utils.LanguageSettings;
+import com.alexandria.utils.UserGuideSettings;
+import com.alexandria.view.MainView;
+import com.alexandria.view.components.shared.document.highlight.TextPaginator;
+import com.alexandria.view.components.shared.modal.ErrorAlert;
+import com.alexandria.view.components.side_navbar.new_project.NewProjectModal;
+import com.alexandria.view.components.user_guide.UserGuideTour;
+import com.alexandria.view.components.user_guide.UserGuideTourData;
+import com.alexandria.view.router.Route;
+import com.alexandria.view.screens.AnalyseScreen;
+import com.alexandria.view.screens.ArchiveScreen;
+import com.alexandria.view.screens.CompareScreen;
+import com.alexandria.view.screens.LibraryScreen;
+import com.alexandria.view.screens.ProfileScreen;
+import com.alexandria.view.screens.SettingsScreen;
+
+import javafx.application.Platform;
+import javafx.concurrent.Task;
+
+public class MainController {
+
+    private final MainView mainView;
+    private final UserDAO userDAO;
+<span class="fc" id="L41">    private final UserSessionController session = UserSessionController.getInstance();</span>
+    private final AnalyseController analyseController;
+    private final CompareController compareController;
+    private final ArchiveController archiveController;
+    private final LibraryController libraryController;
+    private CompareScreen compareScreen;
+    private Text firstComparisonText;
+    private File firstComparisonSourceFile;
+<span class="fc" id="L49">    private final PdfService pdfService = new PdfService();</span>
+
+<span class="fc" id="L51">    public MainController() {</span>
+<span class="fc" id="L52">        userDAO = new UserDAO();</span>
+<span class="fc" id="L53">        restoreSession();</span>
+
+<span class="fc" id="L55">        LocalizationService localizationService = LocalizationService.getInstance();</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        Language userLanguage = session.isLoggedIn()</span>
+<span class="nc" id="L57">            ? session.getCurrentUser().getLocale()</span>
+<span class="fc" id="L58">            : LanguageSettings.getLanguage();</span>
+
+<span class="fc" id="L60">        LanguageSettings.setLanguage(userLanguage);</span>
+<span class="fc" id="L61">        localizationService.setLocale(userLanguage.getLocale());</span>
+
+<span class="fc" id="L63">        mainView = new MainView();</span>
+
+<span class="fc" id="L65">        analyseController = new AnalyseController(</span>
+                new SearchService(),
+                new TermAnalysisService(),
+                new TextAnalysisService());
+
+<span class="fc" id="L70">        configureProfile();</span>
+<span class="fc" id="L71">        configureSettings();</span>
+<span class="fc" id="L72">        archiveController = configureArchive();</span>
+<span class="fc" id="L73">        compareController = configureComparison();</span>
+<span class="fc" id="L74">        libraryController = configureLibrary();</span>
+<span class="fc" id="L75">        configureProject();</span>
+<span class="fc" id="L76">        configureUserGuideTour();</span>
+
+<span class="fc" id="L78">        localizationService.apply(mainView);</span>
+<span class="fc" id="L79">        openInitialRoute();</span>
+<span class="fc" id="L80">    }</span>
+
+    public void startUserGuideIfNeeded() {
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if (UserGuideSettings.isShownOnStartup()) {</span>
+<span class="nc" id="L84">            Platform.runLater(() -&gt; {</span>
+<span class="nc" id="L85">                mainView.startUserGuide();</span>
+<span class="nc" id="L86">            });</span>
+        }
+<span class="nc" id="L88">    }</span>
+
+    private void restoreSession() {
+        try {
+<span class="fc" id="L92">            session.restore(userDAO);</span>
+<span class="fc" id="L93">        } catch (Exception e) {</span>
+<span class="fc" id="L94">            System.err.println(&quot;Could not restore session: &quot; + e.getMessage());</span>
+<span class="fc" id="L95">        }</span>
+<span class="fc" id="L96">    }</span>
+
+    private void openInitialRoute() {
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        mainView.navigateTo(session.isLoggedIn() ? Route.LIBRARY : Route.PROFILE);</span>
+<span class="fc" id="L100">    }</span>
+
+    private void configureProfile() {
+<span class="fc" id="L103">        ProfileScreen profileScreen = (ProfileScreen) Route.PROFILE.createScreen();</span>
+<span class="fc" id="L104">        new ProfileController(userDAO, profileScreen);</span>
+<span class="fc" id="L105">    }</span>
+
+    private void configureSettings() {
+<span class="fc" id="L108">        SettingsScreen settingsScreen = (SettingsScreen) Route.SETTINGS.createScreen();</span>
+<span class="fc" id="L109">        LocalizationService localizationService = LocalizationService.getInstance();</span>
+
+<span class="fc" id="L111">        LanguageSettingsController languageSettingsController = new LanguageSettingsController(localizationService, settingsScreen, userDAO, session.getCurrentUser());</span>
+<span class="pc" id="L112">        session.addListener(user -&gt; languageSettingsController.setUser(user));</span>
+		
+<span class="fc" id="L114">        localizationService.addListener(locale -&gt; {</span>
+<span class="fc" id="L115">            mainView.refreshText();</span>
+<span class="fc" id="L116">            localizationService.apply(mainView);</span>
+<span class="fc" id="L117">        });</span>
+<span class="fc" id="L118">    }</span>
+
+    private ArchiveController configureArchive() {
+<span class="fc" id="L121">        ArchiveScreen archiveScreen = (ArchiveScreen) Route.ARCHIVE.createScreen();</span>
+<span class="fc" id="L122">        return new ArchiveController(archiveScreen);</span>
+    }
+
+    private CompareController configureComparison() {
+<span class="fc" id="L126">        compareScreen = (CompareScreen) Route.COMPARE.createScreen();</span>
+<span class="fc" id="L127">        CompareController controller = new CompareController();</span>
+<span class="fc" id="L128">        compareScreen.setOnSaveFindings(() -&gt; {</span>
+<span class="nc" id="L129">            CompareController.SaveOutcome outcome = controller.saveFindings(compareScreen.getTrackedSearchTerms());</span>
+<span class="nc bnc" id="L130" title="All 2 branches missed.">            if (outcome.success()) {</span>
+<span class="nc" id="L131">                compareScreen.showSaved(outcome.savedCount());</span>
+<span class="nc" id="L132">                archiveController.loadAnalyses();</span>
+            } else {
+<span class="nc" id="L134">                ErrorAlert.show(outcome.message());</span>
+            }
+<span class="nc" id="L136">        });</span>
+<span class="pc" id="L137">        compareScreen.setOnSearch(term -&gt; showComparisonSearch(controller, term));</span>
+<span class="fc" id="L138">        compareScreen.setOnPreviousMatch(compareScreen::showPreviousSearchMatch);</span>
+<span class="fc" id="L139">        compareScreen.setOnNextMatch(compareScreen::showNextSearchMatch);</span>
+<span class="fc" id="L140">        return controller;</span>
+    }
+
+    private void showComparisonSearch(CompareController controller, String term) {
+<span class="nc" id="L144">        CompareController.MultiSearchOutcome outcome = controller.search(</span>
+<span class="nc" id="L145">                term, compareScreen.getSearchSettings());</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">        if (!outcome.success()) {</span>
+<span class="nc" id="L147">            ErrorAlert.show(outcome.message());</span>
+<span class="nc" id="L148">            return;</span>
+        }
+<span class="nc" id="L150">        List&lt;Text&gt; texts = controller.getCurrentTexts();</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">        if (texts.size() &lt; 2) {</span>
+<span class="nc" id="L152">            return;</span>
+        }
+<span class="nc" id="L154">        compareScreen.showSearchResults(</span>
+<span class="nc" id="L155">                outcome.matches(), comparisonTextId(texts.get(0), 0), comparisonTextId(texts.get(1), 1));</span>
+<span class="nc" id="L156">    }</span>
+
+    private LibraryController configureLibrary() {
+<span class="fc" id="L159">        LibraryScreen libraryScreen = (LibraryScreen) Route.LIBRARY.createScreen();</span>
+<span class="fc" id="L160">        return new LibraryController(</span>
+                new TextDAO(),
+                libraryScreen,
+                new FileStorageService(),
+                this::openLibraryText,
+                this::openLibraryComparison,
+                this::addNewComparisonText,
+<span class="fc" id="L167">                mainView::showNewProjectModal);</span>
+    }
+
+    // Now taking PDF page breaks into account, instead of just processing it as a
+    // long string
+    private void openLibraryText(Text text, File sourceFile) {
+<span class="nc" id="L173">        List&lt;Integer&gt; pageOffsets = TextPaginator.paginate(text.getContent(), TextPaginator.CHARS_PER_PAGE);</span>
+<span class="nc bnc" id="L174" title="All 4 branches missed.">        if (text.getFileType() == FileType.PDF &amp;&amp; sourceFile != null) {</span>
+            try {
+<span class="nc" id="L176">                pageOffsets = pdfService.extractTextWithPageBoundaries(sourceFile).pageOffsets();</span>
+<span class="nc" id="L177">            } catch (Exception e) {</span>
+<span class="nc" id="L178">                System.out.println(&quot;Failed to extract PDF page breaks. ERROR: &quot; + e);</span>
+<span class="nc" id="L179">            }</span>
+        }
+<span class="nc" id="L181">        openAnalysis(text, pageOffsets, sourceFile);</span>
+<span class="nc" id="L182">    }</span>
+
+    private void configureUserGuideTour() {
+<span class="fc" id="L185">        mainView.addEventHandler(UserGuideTour.OPEN_ANALYSIS_EVENT, event -&gt; {</span>
+<span class="nc" id="L186">            Text tourText = new Text(</span>
+                    null,
+                    UserGuideTourData.PROJECT_TITLE,
+                    UserGuideTourData.FILE_NAME,
+                    UserGuideTourData.FILE_TYPE,
+                    UserGuideTourData.TEXT);
+
+<span class="nc" id="L193">            mainView.closeProjectModal();</span>
+
+<span class="nc" id="L195">            openAnalysis(tourText, List.of(), null);</span>
+<span class="nc" id="L196">        });</span>
+
+<span class="fc" id="L198">        mainView.addEventHandler(UserGuideTour.CLOSE_ANALYSIS_EVENT,</span>
+<span class="nc" id="L199">                event -&gt; ((AnalyseScreen) Route.ANALYZE.createScreen()).clearAnalysis());</span>
+<span class="pc" id="L200">        mainView.addEventHandler(UserGuideTour.OPEN_COMPARISON_EVENT, event -&gt; openTourComparison());</span>
+<span class="fc" id="L201">        mainView.addEventHandler(UserGuideTour.CLOSE_COMPARISON_EVENT, event -&gt; {</span>
+<span class="nc" id="L202">            compareController.clearComparison();</span>
+<span class="nc" id="L203">            compareScreen.clearComparison();</span>
+<span class="nc" id="L204">        });</span>
+<span class="fc" id="L205">        mainView.addEventHandler(UserGuideTour.CLOSE_ARCHIVE_EVENT,</span>
+<span class="nc" id="L206">                event -&gt; archiveController.loadAnalyses());</span>
+<span class="fc" id="L207">    }</span>
+
+    private void openTourComparison() {
+<span class="nc" id="L210">        Text firstText = new Text(</span>
+                null,
+                UserGuideTourData.COMPARISON_FIRST_TITLE,
+                UserGuideTourData.COMPARISON_FIRST_FILE_NAME,
+                UserGuideTourData.FILE_TYPE,
+                UserGuideTourData.COMPARISON_FIRST_TEXT);
+<span class="nc" id="L216">        Text secondText = new Text(</span>
+                null,
+                UserGuideTourData.COMPARISON_SECOND_TITLE,
+                UserGuideTourData.COMPARISON_SECOND_FILE_NAME,
+                UserGuideTourData.FILE_TYPE,
+                UserGuideTourData.COMPARISON_SECOND_TEXT);
+
+<span class="nc" id="L223">        openLibraryComparison(List.of(firstText, secondText), Arrays.asList(null, null));</span>
+<span class="nc" id="L224">    }</span>
+
+    private void configureProject() {
+<span class="fc" id="L227">        ProjectController projectController = new ProjectController(new TextDAO(), pdfService);</span>
+
+<span class="fc" id="L229">        mainView.setOnProjectCreated(created -&gt; {</span>
+<span class="nc" id="L230">            boolean addingSecondComparisonText = created.addingSecondComparisonText();</span>
+<span class="nc" id="L231">            mainView.setNewProjectLoading(true);</span>
+
+<span class="nc" id="L233">            Task&lt;ProjectController.Result&gt; task = new Task&lt;&gt;() {</span>
+                @Override
+                protected ProjectController.Result call() {
+<span class="nc" id="L236">                    return projectController.createProject(created);</span>
+                }
+            };
+
+<span class="nc" id="L240">            task.setOnSucceeded(e -&gt; {</span>
+<span class="nc" id="L241">                mainView.setNewProjectLoading(false);</span>
+
+<span class="nc" id="L243">                ProjectController.Result result = task.getValue();</span>
+
+<span class="nc bnc" id="L245" title="All 2 branches missed.">                if (!result.success()) {</span>
+<span class="nc" id="L246">                    mainView.showProjectError(result.message());</span>
+<span class="nc" id="L247">                    return;</span>
+                }
+
+<span class="nc" id="L250">                mainView.closeProjectModal();</span>
+<span class="nc" id="L251">                libraryController.loadTexts();</span>
+
+<span class="nc bnc" id="L253" title="All 2 branches missed.">                if (addingSecondComparisonText) {</span>
+<span class="nc" id="L254">                    openComparisonWithNewSecondText(result.text(), result.sourceFile());</span>
+                } else {
+<span class="nc" id="L256">                    routeToDestination(</span>
+<span class="nc" id="L257">                            result.text(),</span>
+<span class="nc" id="L258">                            result.pageOffsets(),</span>
+<span class="nc" id="L259">                            result.sourceFile(),</span>
+<span class="nc" id="L260">                            created.destination());</span>
+                }
+<span class="nc" id="L262">            });</span>
+
+<span class="nc" id="L264">            task.setOnFailed(e -&gt; {</span>
+<span class="nc" id="L265">                mainView.setNewProjectLoading(false);</span>
+
+<span class="nc" id="L267">                Throwable error = task.getException();</span>
+<span class="nc" id="L268">                mainView.showProjectError(</span>
+                        &quot;Unexpected error: &quot;
+<span class="nc bnc" id="L270" title="All 2 branches missed.">                                + (error != null ? error.getMessage() : &quot;unknown&quot;));</span>
+<span class="nc" id="L271">            });</span>
+
+<span class="nc" id="L273">            Thread worker = new Thread(task, &quot;new-project-worker&quot;);</span>
+<span class="nc" id="L274">            worker.setDaemon(true);</span>
+<span class="nc" id="L275">            worker.start();</span>
+<span class="nc" id="L276">        });</span>
+<span class="fc" id="L277">    }</span>
+
+    private void routeToDestination(
+            Text text,
+            List&lt;Integer&gt; pageOffsets,
+            File sourceFile,
+            NewProjectModal.Destination destination) {
+<span class="nc bnc" id="L284" title="All 3 branches missed.">        switch (destination) {</span>
+<span class="nc" id="L285">            case ANALYSE -&gt; openAnalysis(text, pageOffsets, sourceFile);</span>
+<span class="nc" id="L286">            case COMPARE -&gt; openNewProjectComparison(text, sourceFile);</span>
+        }
+<span class="nc" id="L288">    }</span>
+
+    private void openNewProjectComparison(Text firstText, File firstSourceFile) {
+<span class="nc" id="L291">        firstComparisonText = firstText;</span>
+<span class="nc" id="L292">        firstComparisonSourceFile = firstSourceFile;</span>
+
+<span class="nc bnc" id="L294" title="All 2 branches missed.">        if (session.isLoggedIn()) {</span>
+<span class="nc" id="L295">            mainView.navigateTo(Route.LIBRARY);</span>
+<span class="nc" id="L296">            libraryController.startComparison(firstText);</span>
+        } else {
+<span class="nc" id="L298">            mainView.showSecondComparisonTextModal(comparisonTextTitle(firstText));</span>
+        }
+<span class="nc" id="L300">    }</span>
+
+    private void addNewComparisonText(Text firstText, File firstSourceFile) {
+<span class="nc" id="L303">        firstComparisonText = firstText;</span>
+<span class="nc" id="L304">        firstComparisonSourceFile = firstSourceFile;</span>
+<span class="nc" id="L305">        mainView.showSecondComparisonTextModal(comparisonTextTitle(firstText));</span>
+<span class="nc" id="L306">    }</span>
+
+    private void openComparisonWithNewSecondText(Text secondText, File secondSourceFile) {
+<span class="nc bnc" id="L309" title="All 2 branches missed.">        if (firstComparisonText == null) {</span>
+<span class="nc" id="L310">            ErrorAlert.show(LocalizationService.getInstance().get(&quot;sm.chooseFirstTextForComparison&quot;));</span>
+<span class="nc" id="L311">            return;</span>
+        }
+
+<span class="nc" id="L314">        openLibraryComparison(</span>
+<span class="nc" id="L315">                List.of(firstComparisonText, secondText),</span>
+<span class="nc" id="L316">                Arrays.asList(firstComparisonSourceFile, secondSourceFile));</span>
+<span class="nc" id="L317">    }</span>
+
+    private String comparisonTextTitle(Text text) {
+<span class="nc bnc" id="L320" title="All 4 branches missed.">        if (text.getTitle() != null &amp;&amp; !text.getTitle().isBlank()) {</span>
+<span class="nc" id="L321">            return text.getTitle();</span>
+        }
+<span class="nc" id="L323">        return text.getFileName();</span>
+    }
+
+    private void openLibraryComparison(List&lt;Text&gt; texts, List&lt;File&gt; sourceFiles) {
+<span class="nc" id="L327">        CompareController.ComparisonTextsOutcome outcome = compareController.openTexts(texts, sourceFiles);</span>
+
+<span class="nc bnc" id="L329" title="All 2 branches missed.">        if (!outcome.success()) {</span>
+<span class="nc" id="L330">            ErrorAlert.show(outcome.message());</span>
+<span class="nc" id="L331">            return;</span>
+        }
+
+<span class="nc" id="L334">        firstComparisonText = null;</span>
+<span class="nc" id="L335">        firstComparisonSourceFile = null;</span>
+
+<span class="nc" id="L337">        List&lt;Text&gt; openedTexts = outcome.texts();</span>
+<span class="nc" id="L338">        List&lt;File&gt; openedFiles = compareController.getCurrentFiles();</span>
+
+<span class="nc" id="L340">        compareScreen.loadTexts(</span>
+<span class="nc" id="L341">                openedTexts.get(0),</span>
+<span class="nc bnc" id="L342" title="All 2 branches missed.">                openedFiles.size() &gt; 0 ? openedFiles.get(0) : null,</span>
+<span class="nc" id="L343">                openedTexts.get(1),</span>
+<span class="nc bnc" id="L344" title="All 2 branches missed.">                openedFiles.size() &gt; 1 ? openedFiles.get(1) : null);</span>
+
+<span class="nc" id="L346">        CompareController.TextComparisonOutcome comparison = compareController</span>
+<span class="nc" id="L347">                .compareTexts(CompareController.COMMON_WORDS_LIMIT);</span>
+<span class="nc bnc" id="L348" title="All 2 branches missed.">        if (comparison.success()) {</span>
+<span class="nc" id="L349">            compareScreen.setTextComparison(comparison.result());</span>
+        } else {
+<span class="nc" id="L351">            ErrorAlert.show(comparison.message());</span>
+        }
+
+<span class="nc" id="L354">        mainView.navigateTo(Route.COMPARE);</span>
+<span class="nc" id="L355">    }</span>
+
+    private int comparisonTextId(Text text, int index) {
+<span class="nc bnc" id="L358" title="All 2 branches missed.">        return text.getId() == null ? -index - 1 : text.getId();</span>
+    }
+
+    private void openAnalysis(
+            Text text,
+            List&lt;Integer&gt; pageOffsets,
+            File sourceFile) {
+
+<span class="nc" id="L366">        AnalyseScreen analyseScreen = (AnalyseScreen) Route.ANALYZE.createScreen();</span>
+
+<span class="nc" id="L368">        analyseController.configureScreen(</span>
+                analyseScreen,
+                text,
+                pageOffsets,
+                sourceFile);
+
+<span class="nc" id="L374">        analyseScreen.setOnSaveAnalysis(() -&gt; {</span>
+<span class="nc" id="L375">            AnalyseController.SaveOutcome outcome = analyseController.saveAnalysis();</span>
+
+<span class="nc bnc" id="L377" title="All 2 branches missed.">            if (outcome.success()) {</span>
+<span class="nc" id="L378">                analyseScreen.showSaved(outcome.savedCount());</span>
+            } else {
+<span class="nc" id="L380">                System.err.println(outcome.message());</span>
+            }
+<span class="nc" id="L382">        });</span>
+
+<span class="nc" id="L384">        mainView.navigateTo(Route.ANALYZE);</span>
+<span class="nc" id="L385">    }</span>
+
+    public MainView getView() {
+<span class="fc" id="L388">        return mainView;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

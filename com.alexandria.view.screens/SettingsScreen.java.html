@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SettingsScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.screens</a> &gt; <span class="el_source">SettingsScreen.java</span></div><h1>SettingsScreen.java</h1><pre class="source lang-java linenums">package com.alexandria.view.screens;
+
+import java.util.function.Consumer;
+
+import com.alexandria.model.Language;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.utils.ThemeSettings;
+import com.alexandria.utils.UserGuideSettings;
+import com.alexandria.view.components.shared.ToggleSwitch;
+
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Separator;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+public class SettingsScreen extends VBox {
+
+<span class="fc" id="L23">    private final Label title = new Label();</span>
+<span class="fc" id="L24">    private final Label subtitle = new Label();</span>
+<span class="fc" id="L25">    private final Label appearanceTitle = new Label();</span>
+<span class="fc" id="L26">    private final Label darkThemeLabel = new Label();</span>
+<span class="fc" id="L27">    private final Label languageTitle = new Label();</span>
+<span class="fc" id="L28">    private final Label languageDescription = new Label();</span>
+<span class="fc" id="L29">    private final Label userGuideTitle = new Label();</span>
+<span class="fc" id="L30">    private final Label userGuideLabel = new Label();</span>
+<span class="fc" id="L31">    private final ComboBox&lt;Language&gt; languageSelector = new ComboBox&lt;&gt;(</span>
+<span class="fc" id="L32">            FXCollections.observableArrayList(Language.values()));</span>
+<span class="fc" id="L33">    private Consumer&lt;Language&gt; onLanguageChanged = language -&gt; {</span>
+<span class="nc" id="L34">    };</span>
+    private boolean updatingLanguage;
+
+<span class="fc" id="L37">    public SettingsScreen() {</span>
+<span class="fc" id="L38">        setPadding(new Insets(30));</span>
+<span class="fc" id="L39">        setSpacing(16);</span>
+<span class="fc" id="L40">        setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="fc" id="L42">        title.getStyleClass().add(&quot;heading-xl&quot;);</span>
+
+<span class="fc" id="L44">        subtitle.getStyleClass().add(&quot;text-muted&quot;);</span>
+
+<span class="fc" id="L46">        appearanceTitle.getStyleClass().add(&quot;heading-lg&quot;);</span>
+
+<span class="fc" id="L48">        darkThemeLabel.getStyleClass().add(&quot;heading-md&quot;);</span>
+<span class="fc" id="L49">        HBox.setHgrow(darkThemeLabel, Priority.ALWAYS);</span>
+
+<span class="fc" id="L51">        ToggleSwitch darkThemeToggle = new ToggleSwitch();</span>
+
+<span class="fc" id="L53">        darkThemeToggle.setSelected(ThemeSettings.isDarkTheme());</span>
+<span class="pc" id="L54">        darkThemeToggle.setOnAction(event -&gt; ThemeSettings.setDarkTheme(</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">                getScene() == null ? null : getScene().getRoot(),</span>
+<span class="nc" id="L56">                darkThemeToggle.isSelected()));</span>
+
+<span class="fc" id="L58">        HBox darkThemeRow = new HBox(20, darkThemeLabel, darkThemeToggle);</span>
+<span class="fc" id="L59">        darkThemeRow.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="fc" id="L60">        darkThemeRow.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="fc" id="L61">        darkThemeRow.getStyleClass().add(&quot;settings-row&quot;);</span>
+
+<span class="fc" id="L63">        Separator divider = new Separator();</span>
+<span class="fc" id="L64">        divider.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="fc" id="L66">        languageTitle.getStyleClass().add(&quot;heading-lg&quot;);</span>
+
+<span class="fc" id="L68">        languageDescription.getStyleClass().add(&quot;settings-language-description&quot;);</span>
+
+<span class="fc" id="L70">        languageSelector.setValue(Language.ENGLISH);</span>
+<span class="fc" id="L71">        languageSelector.setPrefWidth(230);</span>
+<span class="fc" id="L72">        languageSelector.getStyleClass().add(&quot;settings-language-selector&quot;);</span>
+<span class="fc" id="L73">        languageSelector.setAccessibleText(&quot;Application language&quot;);</span>
+<span class="fc" id="L74">        languageSelector.setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">            if (updatingLanguage) {</span>
+<span class="nc" id="L76">                return;</span>
+            }
+<span class="nc" id="L78">            Language selected = languageSelector.getValue();</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">            if (selected != null) {</span>
+<span class="nc" id="L80">                onLanguageChanged.accept(selected);</span>
+            }
+<span class="nc" id="L82">        });</span>
+
+<span class="fc" id="L84">        VBox languageContent = new VBox(10, languageDescription, languageSelector);</span>
+<span class="fc" id="L85">        languageContent.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="fc" id="L87">        userGuideTitle.getStyleClass().add(&quot;heading-lg&quot;);</span>
+
+<span class="fc" id="L89">        userGuideLabel.getStyleClass().add(&quot;heading-md&quot;);</span>
+<span class="fc" id="L90">        HBox.setHgrow(userGuideLabel, Priority.ALWAYS);</span>
+
+<span class="fc" id="L92">        ToggleSwitch userGuideToggle = new ToggleSwitch();</span>
+<span class="fc" id="L93">        userGuideToggle.setSelected(UserGuideSettings.isShownOnStartup());</span>
+<span class="pc" id="L94">        userGuideToggle.setOnAction(event -&gt; UserGuideSettings.setShownOnStartup(userGuideToggle.isSelected()));</span>
+
+<span class="fc" id="L96">        HBox userGuideRow = new HBox(20, userGuideLabel, userGuideToggle);</span>
+<span class="fc" id="L97">        userGuideRow.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="fc" id="L98">        userGuideRow.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="fc" id="L99">        userGuideRow.getStyleClass().add(&quot;settings-row&quot;);</span>
+
+<span class="fc" id="L101">        Separator languageDivider = new Separator();</span>
+<span class="fc" id="L102">        languageDivider.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="fc" id="L104">        getChildren().addAll(</span>
+                title,
+                subtitle,
+                appearanceTitle,
+                darkThemeRow,
+                divider,
+                languageTitle,
+                languageContent,
+                languageDivider,
+                userGuideTitle,
+                userGuideRow);
+
+<span class="fc" id="L116">        refreshText(LocalizationService.getInstance());</span>
+<span class="fc" id="L117">        LocalizationService.getInstance().addListener(locale -&gt; refreshText(LocalizationService.getInstance()));</span>
+<span class="fc" id="L118">    }</span>
+
+    public void setOnLanguageChanged(Consumer&lt;Language&gt; callback) {
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">        onLanguageChanged = callback != null ? callback : language -&gt; {</span>
+<span class="nc" id="L122">        };</span>
+<span class="fc" id="L123">    }</span>
+
+    public Language getSelectedLanguage() {
+<span class="fc" id="L126">        return languageSelector.getValue();</span>
+    }
+
+    public void setSelectedLanguage(Language language) {
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        if (language == null)</span>
+<span class="nc" id="L131">            return;</span>
+<span class="fc" id="L132">        updatingLanguage = true;</span>
+        try {
+<span class="fc" id="L134">            languageSelector.setValue(language);</span>
+        } finally {
+<span class="fc" id="L136">            updatingLanguage = false;</span>
+        }
+<span class="fc" id="L138">    }</span>
+
+    public void refreshText(LocalizationService localizationService) {
+<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        for (Language language : Language.values()) {</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">            if (language.getLocale().equals(localizationService.getLocale())) {</span>
+<span class="fc" id="L143">                setSelectedLanguage(language);</span>
+<span class="fc" id="L144">                break;</span>
+            }
+        }
+		
+<span class="fc" id="L148">        title.setText(localizationService.get(&quot;settings&quot;));</span>
+<span class="fc" id="L149">        subtitle.setText(localizationService.get(&quot;settings.subtitle&quot;));</span>
+<span class="fc" id="L150">        appearanceTitle.setText(localizationService.get(&quot;settings.appearance&quot;));</span>
+<span class="fc" id="L151">        darkThemeLabel.setText(localizationService.get(&quot;settings.darkTheme&quot;));</span>
+<span class="fc" id="L152">        languageTitle.setText(localizationService.get(&quot;settings.language&quot;));</span>
+<span class="fc" id="L153">        languageDescription.setText(localizationService.get(&quot;settings.languageDescription&quot;));</span>
+<span class="fc" id="L154">        userGuideTitle.setText(localizationService.get(&quot;settings.additional&quot;));</span>
+<span class="fc" id="L155">        userGuideLabel.setText(localizationService.get(&quot;settings.showUserTour&quot;));</span>
+<span class="fc" id="L156">        languageSelector.setAccessibleText(localizationService.get(&quot;settings.language&quot;));</span>
+<span class="fc" id="L157">    }</span>
+
+    public Label getTitleLabel() {
+<span class="fc" id="L160">        return title;</span>
+    }
+
+    public Label getSubtitleLabel() {
+<span class="fc" id="L164">        return subtitle;</span>
+    }
+
+    public Label getDarkThemeLabel() {
+<span class="fc" id="L168">        return darkThemeLabel;</span>
+    }
+
+    public Label getLanguageDescriptionLabel() {
+<span class="fc" id="L172">        return languageDescription;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

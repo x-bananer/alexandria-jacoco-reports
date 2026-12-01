@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserGuideScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.screens</a> &gt; <span class="el_source">UserGuideScreen.java</span></div><h1>UserGuideScreen.java</h1><pre class="source lang-java linenums">package com.alexandria.view.screens;
+
+import java.util.List;
+
+import com.alexandria.service.LocalizationService;
+import com.alexandria.view.components.shared.toggle.Toggle;
+import com.alexandria.view.components.user_guide.UserGuideData;
+import com.alexandria.view.components.user_guide.UserGuideSection;
+import com.alexandria.view.components.user_guide.UserGuideSectionContent;
+import com.alexandria.view.components.user_guide.UserGuideStep;
+import com.alexandria.view.components.user_guide.UserGuideTourButton;
+
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
+
+public class UserGuideScreen extends VBox {
+
+    private final Toggle sectionToggle;
+<span class="nc" id="L27">    private final VBox sectionContent = new VBox(24);</span>
+<span class="nc" id="L28">    private final Label title = new Label();</span>
+<span class="nc" id="L29">    private final Label subtitle = new Label();</span>
+<span class="nc" id="L30">    private final UserGuideTourButton tourButton = new UserGuideTourButton();</span>
+<span class="nc" id="L31">    private final VBox description = new VBox(8);</span>
+
+<span class="nc" id="L33">    public UserGuideScreen() {</span>
+<span class="nc" id="L34">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L35">        sectionToggle = new Toggle(</span>
+<span class="nc" id="L36">                i18n.get(&quot;sidebar.newProject&quot;),</span>
+<span class="nc" id="L37">                i18n.get(&quot;library&quot;),</span>
+<span class="nc" id="L38">                i18n.get(&quot;analyze&quot;),</span>
+<span class="nc" id="L39">                i18n.get(&quot;compare&quot;),</span>
+<span class="nc" id="L40">                i18n.get(&quot;archive&quot;),</span>
+<span class="nc" id="L41">                i18n.get(&quot;profile&quot;),</span>
+<span class="nc" id="L42">                i18n.get(&quot;settings&quot;));</span>
+
+<span class="nc" id="L44">        getStyleClass().add(&quot;user-guide-screen&quot;);</span>
+<span class="nc" id="L45">        setSpacing(20);</span>
+<span class="nc" id="L46">        setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);</span>
+
+<span class="nc" id="L48">        sectionToggle.getStyleClass().add(&quot;user-guide-tabs&quot;);</span>
+<span class="nc" id="L49">        sectionToggle.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="nc" id="L50">        sectionToggle.setOnToggle(this::showSection);</span>
+
+<span class="nc" id="L52">        sectionContent.getStyleClass().add(&quot;user-guide-content&quot;);</span>
+<span class="nc" id="L53">        ScrollPane scrollPane = new ScrollPane(sectionContent);</span>
+<span class="nc" id="L54">        scrollPane.setFitToWidth(true);</span>
+<span class="nc" id="L55">        scrollPane.getStyleClass().add(&quot;shared-scroll&quot;);</span>
+<span class="nc" id="L56">        VBox.setVgrow(scrollPane, Priority.ALWAYS);</span>
+
+<span class="nc" id="L58">        getChildren().addAll(buildHeader(), description, sectionToggle, scrollPane);</span>
+
+<span class="nc" id="L60">        refreshText();</span>
+<span class="nc" id="L61">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+<span class="nc" id="L62">    }</span>
+
+    public void refreshText() {
+<span class="nc" id="L65">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L66">        title.setText(i18n.get(&quot;userGuide&quot;));</span>
+<span class="nc" id="L67">        subtitle.setText(i18n.get(&quot;userGuide.subtitle&quot;));</span>
+<span class="nc" id="L68">        tourButton.refreshText();</span>
+<span class="nc" id="L69">        sectionToggle.setLabels(</span>
+<span class="nc" id="L70">                i18n.get(&quot;sidebar.newProject&quot;),</span>
+<span class="nc" id="L71">                i18n.get(&quot;library&quot;),</span>
+<span class="nc" id="L72">                i18n.get(&quot;analyze&quot;),</span>
+<span class="nc" id="L73">                i18n.get(&quot;compare&quot;),</span>
+<span class="nc" id="L74">                i18n.get(&quot;archive&quot;),</span>
+<span class="nc" id="L75">                i18n.get(&quot;profile&quot;),</span>
+<span class="nc" id="L76">                i18n.get(&quot;settings&quot;));</span>
+<span class="nc" id="L77">        buildDescription();</span>
+<span class="nc" id="L78">        int selected = sectionToggle.getSelectedIndex();</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">        showSection(selected &lt; 0 ? 0 : selected);</span>
+<span class="nc" id="L80">    }</span>
+
+    private HBox buildHeader() {
+<span class="nc" id="L83">        title.getStyleClass().add(&quot;heading-xl&quot;);</span>
+
+<span class="nc" id="L85">        subtitle.getStyleClass().addAll(&quot;text-muted&quot;, &quot;user-guide-subtitle&quot;);</span>
+
+<span class="nc" id="L87">        VBox titleBox = new VBox(6, title, subtitle);</span>
+<span class="nc" id="L88">        Region spacer = new Region();</span>
+<span class="nc" id="L89">        HBox.setHgrow(spacer, Priority.ALWAYS);</span>
+
+<span class="nc" id="L91">        HBox header = new HBox(titleBox, spacer, tourButton);</span>
+<span class="nc" id="L92">        header.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="nc" id="L93">        header.getStyleClass().add(&quot;user-guide-header&quot;);</span>
+<span class="nc" id="L94">        return header;</span>
+    }
+
+    private void buildDescription() {
+<span class="nc" id="L98">        description.getChildren().clear();</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        for (String text : UserGuideData.getAboutParagraphs()) {</span>
+<span class="nc" id="L100">            Text paragraph = new Text(text);</span>
+<span class="nc" id="L101">            paragraph.getStyleClass().add(&quot;user-guide-description-text&quot;);</span>
+
+<span class="nc" id="L103">            TextFlow paragraphFlow = new TextFlow(paragraph);</span>
+<span class="nc" id="L104">            paragraphFlow.setMinWidth(0);</span>
+<span class="nc" id="L105">            paragraphFlow.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="nc" id="L106">            paragraphFlow.setLineSpacing(3);</span>
+<span class="nc" id="L107">            paragraphFlow.prefWidthProperty().bind(widthProperty().subtract(60));</span>
+<span class="nc" id="L108">            description.getChildren().add(paragraphFlow);</span>
+<span class="nc" id="L109">        }</span>
+<span class="nc" id="L110">        description.setMaxWidth(Double.MAX_VALUE);</span>
+<span class="nc" id="L111">    }</span>
+
+    private void showSection(int index) {
+<span class="nc bnc" id="L114" title="All 8 branches missed.">        Node section = switch (index) {</span>
+<span class="nc" id="L115">            case 0 -&gt; new UserGuideSection(</span>
+<span class="nc" id="L116">                    new UserGuideSectionContent(UserGuideData.getNewProjectSteps(), null),</span>
+                    &quot;/images/user-guide/new-project.png&quot;);
+<span class="nc" id="L118">            case 1 -&gt; new UserGuideSection(</span>
+<span class="nc" id="L119">                    new UserGuideSectionContent(UserGuideData.getLibrarySteps(), null),</span>
+                    &quot;/images/user-guide/library.png&quot;);
+<span class="nc" id="L121">            case 2 -&gt; buildAnalyzeGuide();</span>
+<span class="nc" id="L122">            case 3 -&gt; buildCompareGuide();</span>
+<span class="nc" id="L123">            case 4 -&gt; new UserGuideSection(</span>
+<span class="nc" id="L124">                    new UserGuideSectionContent(UserGuideData.getArchiveSteps(), null),</span>
+                    &quot;/images/user-guide/archive.png&quot;);
+<span class="nc" id="L126">            case 5 -&gt; new UserGuideSection(</span>
+<span class="nc" id="L127">                    new UserGuideSectionContent(UserGuideData.getProfileSteps(), null),</span>
+                    &quot;/images/user-guide/profile.png&quot;);
+<span class="nc" id="L129">            case 6 -&gt; new UserGuideSection(</span>
+<span class="nc" id="L130">                    new UserGuideSectionContent(UserGuideData.getSettingsSteps(), UserGuideData.getSettingsNote()),</span>
+                    &quot;/images/user-guide/settings.png&quot;);
+<span class="nc" id="L132">            default -&gt; new VBox();</span>
+        };
+<span class="nc" id="L134">        sectionContent.getChildren().setAll(section);</span>
+<span class="nc" id="L135">    }</span>
+
+    private Node buildAnalyzeGuide() {
+<span class="nc" id="L138">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L139">        Label startTitle = guideHeading(i18n.get(&quot;userGuide.analyzeTitle&quot;));</span>
+<span class="nc" id="L140">        Label startDescription = new Label(UserGuideData.getAnalyzeIntroduction());</span>
+<span class="nc" id="L141">        startDescription.getStyleClass().add(&quot;user-guide-row-text&quot;);</span>
+<span class="nc" id="L142">        startDescription.setWrapText(true);</span>
+<span class="nc" id="L143">        startDescription.setMinWidth(0);</span>
+<span class="nc" id="L144">        startDescription.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="nc" id="L146">        Label functionsTitle = guideHeading(i18n.get(&quot;userGuide.analyzeMethodsTitle&quot;));</span>
+
+<span class="nc" id="L148">        VBox functionList = new VBox(10);</span>
+<span class="nc" id="L149">        List&lt;String&gt; methods = UserGuideData.getAnalyzeMethods();</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        for (int i = 0; i &lt; methods.size(); i++) {</span>
+<span class="nc" id="L151">            functionList.getChildren().add(new UserGuideStep(i + 1, methods.get(i)));</span>
+        }
+
+<span class="nc" id="L154">        VBox content = new VBox(12, startTitle, startDescription, functionsTitle, functionList);</span>
+<span class="nc" id="L155">        content.setMinWidth(0);</span>
+<span class="nc" id="L156">        return new UserGuideSection(content, &quot;/images/user-guide/analyze.png&quot;);</span>
+    }
+
+    private Node buildCompareGuide() {
+<span class="nc" id="L160">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L161">        Label startTitle = guideHeading(i18n.get(&quot;userGuide.compareTitle&quot;));</span>
+<span class="nc" id="L162">        Label startDescription = new Label(UserGuideData.getCompareIntroduction());</span>
+<span class="nc" id="L163">        startDescription.getStyleClass().add(&quot;user-guide-row-text&quot;);</span>
+<span class="nc" id="L164">        startDescription.setWrapText(true);</span>
+<span class="nc" id="L165">        startDescription.setMinWidth(0);</span>
+<span class="nc" id="L166">        startDescription.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="nc" id="L168">        Label functionsTitle = guideHeading(i18n.get(&quot;userGuide.compareMethodsTitle&quot;));</span>
+
+<span class="nc" id="L170">        VBox functionList = new VBox(10);</span>
+<span class="nc" id="L171">        List&lt;String&gt; methods = UserGuideData.getCompareMethods();</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">        for (int i = 0; i &lt; methods.size(); i++) {</span>
+<span class="nc" id="L173">            functionList.getChildren().add(new UserGuideStep(i + 1, methods.get(i)));</span>
+        }
+
+<span class="nc" id="L176">        VBox content = new VBox(12, startTitle, startDescription, functionsTitle, functionList);</span>
+<span class="nc" id="L177">        content.setMinWidth(0);</span>
+<span class="nc" id="L178">        return new UserGuideSection(content, null);</span>
+    }
+
+    private Label guideHeading(String text) {
+<span class="nc" id="L182">        Label heading = new Label(text);</span>
+<span class="nc" id="L183">        heading.getStyleClass().addAll(&quot;heading-md&quot;, &quot;user-guide-section-heading&quot;);</span>
+<span class="nc" id="L184">        return heading;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

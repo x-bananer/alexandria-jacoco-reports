@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SearchView.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.shared.search</a> &gt; <span class="el_source">SearchView.java</span></div><h1>SearchView.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.shared.search;
+
+import org.kordamp.ikonli.fontawesome5.FontAwesomeSolid;
+import org.kordamp.ikonli.javafx.FontIcon;
+
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.analysis.SearchSettings;
+import com.alexandria.view.components.shared.SearchInput;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+public class SearchView extends VBox {
+
+    private final SearchInput searchInput;
+    private final Button previousButton;
+    private final Button nextButton;
+    private final TrackedWordsList trackedWordsList;
+
+<span class="fc" id="L27">    private final CheckBox fuzzyCheckBox = new CheckBox();</span>
+<span class="fc" id="L28">    private final CheckBox caseCheckBox = new CheckBox();</span>
+<span class="fc" id="L29">    private final CheckBox wholeWordCheckBox = new CheckBox();</span>
+<span class="fc" id="L30">    private final CheckBox stopWordsCheckBox = new CheckBox();</span>
+<span class="fc" id="L31">    private final Label noMatchesLabel = new Label();</span>
+
+<span class="fc" id="L33">    private String promptKey = &quot;analyse.searchTermFrequency&quot;;</span>
+
+    private SearchCallback onSearch;
+    private Runnable onPreviousMatch;
+    private Runnable onNextMatch;
+
+<span class="fc" id="L39">    public SearchView() {</span>
+<span class="fc" id="L40">        getStyleClass().add(&quot;search-view&quot;);</span>
+
+<span class="fc" id="L42">        searchInput = new SearchInput(&quot;&quot;);</span>
+
+<span class="fc" id="L44">        previousButton = createIconButton(FontAwesomeSolid.CHEVRON_UP);</span>
+<span class="fc" id="L45">        nextButton = createIconButton(FontAwesomeSolid.CHEVRON_DOWN);</span>
+
+<span class="fc" id="L47">        trackedWordsList = new TrackedWordsList();</span>
+
+<span class="fc" id="L49">        HBox navigationButtons = new HBox(</span>
+                previousButton,
+                nextButton);
+
+<span class="fc" id="L53">        navigationButtons.setAlignment(Pos.CENTER_RIGHT);</span>
+<span class="fc" id="L54">        navigationButtons.getStyleClass().add(&quot;search-navigation-buttons&quot;);</span>
+
+<span class="fc" id="L56">        HBox searchControls = new HBox(</span>
+                searchInput,
+                navigationButtons);
+
+<span class="fc" id="L60">        searchControls.setAlignment(Pos.CENTER_LEFT);</span>
+<span class="fc" id="L61">        searchControls.setPadding(new Insets(4, 0, 4, 0));</span>
+
+<span class="fc" id="L63">        HBox.setHgrow(searchInput, Priority.ALWAYS);</span>
+
+<span class="fc" id="L65">        FlowPane searchOptions = new FlowPane(</span>
+                8,
+                4,
+                fuzzyCheckBox,
+                caseCheckBox,
+                wholeWordCheckBox,
+                stopWordsCheckBox);
+
+<span class="fc" id="L73">        noMatchesLabel.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="fc" id="L74">        setNoMatchesVisible(false);</span>
+
+<span class="fc" id="L76">        getChildren().addAll(</span>
+                searchControls,
+                noMatchesLabel,
+                searchOptions,
+                trackedWordsList);
+
+<span class="fc" id="L82">        wireEvents();</span>
+<span class="fc" id="L83">        refreshText();</span>
+<span class="fc" id="L84">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+<span class="fc" id="L85">    }</span>
+
+    public void setPromptKey(String promptKey) {
+<span class="fc" id="L88">        this.promptKey = promptKey;</span>
+<span class="fc" id="L89">        refreshText();</span>
+<span class="fc" id="L90">    }</span>
+
+    public void refreshText() {
+<span class="fc" id="L93">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="fc" id="L94">        searchInput.setPromptText(i18n.get(promptKey));</span>
+<span class="fc" id="L95">        fuzzyCheckBox.setText(i18n.get(&quot;analyse.fuzzy&quot;));</span>
+<span class="fc" id="L96">        caseCheckBox.setText(i18n.get(&quot;analyse.caseSensitive&quot;));</span>
+<span class="fc" id="L97">        wholeWordCheckBox.setText(i18n.get(&quot;analyse.wholeWord&quot;));</span>
+<span class="fc" id="L98">        stopWordsCheckBox.setText(i18n.get(&quot;analyse.stopWords&quot;));</span>
+<span class="fc" id="L99">        noMatchesLabel.setText(i18n.get(&quot;analyse.noMatches&quot;));</span>
+<span class="fc" id="L100">        trackedWordsList.refreshText();</span>
+<span class="fc" id="L101">    }</span>
+
+    private void wireEvents() {
+<span class="pc" id="L104">        searchInput.textProperty().addListener((observable, oldText, newText) -&gt; setNoMatchesVisible(false));</span>
+
+<span class="fc" id="L106">        searchInput.setOnSearch(term -&gt; {</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">            if (onSearch != null) {</span>
+<span class="nc" id="L108">                onSearch.onSearch(term);</span>
+            }
+<span class="nc" id="L110">        });</span>
+
+<span class="fc" id="L112">        previousButton.setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">            if (onPreviousMatch != null) {</span>
+<span class="nc" id="L114">                onPreviousMatch.run();</span>
+            }
+<span class="nc" id="L116">        });</span>
+
+<span class="fc" id="L118">        nextButton.setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">            if (onNextMatch != null) {</span>
+<span class="nc" id="L120">                onNextMatch.run();</span>
+            }
+<span class="nc" id="L122">        });</span>
+
+        // Fuzzy and whole word together doesn't make sense. Checking one unchecks the other
+<span class="fc" id="L125">        fuzzyCheckBox.selectedProperty().addListener((observable, wasSelected, isSelected) -&gt; {</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">            if (isSelected) {</span>
+<span class="nc" id="L127">                wholeWordCheckBox.setSelected(false);</span>
+            }
+<span class="nc" id="L129">        });</span>
+<span class="fc" id="L130">        wholeWordCheckBox.selectedProperty().addListener((observable, wasSelected, isSelected) -&gt; {</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">            if (isSelected) {</span>
+<span class="nc" id="L132">                fuzzyCheckBox.setSelected(false);</span>
+            }
+<span class="nc" id="L134">        });</span>
+
+<span class="fc" id="L136">        CheckBox[] options = {</span>
+                fuzzyCheckBox,
+                caseCheckBox,
+                wholeWordCheckBox,
+                stopWordsCheckBox
+        };
+
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        for (CheckBox option : options) {</span>
+<span class="fc" id="L144">            option.getStyleClass().add(&quot;text-muted&quot;);</span>
+<span class="fc" id="L145">            option.setOnAction(e -&gt; {</span>
+<span class="nc" id="L146">                String term = searchInput.getText();</span>
+<span class="nc bnc" id="L147" title="All 6 branches missed.">                if (onSearch != null &amp;&amp; term != null &amp;&amp; !term.isBlank()) {</span>
+<span class="nc" id="L148">                    onSearch.onSearch(term);</span>
+                }
+<span class="nc" id="L150">            });</span>
+        }
+<span class="fc" id="L152">    }</span>
+
+    public SearchSettings getSearchSettings() {
+<span class="nc" id="L155">        return new SearchSettings(</span>
+<span class="nc" id="L156">                caseCheckBox.isSelected(),</span>
+<span class="nc" id="L157">                fuzzyCheckBox.isSelected(),</span>
+<span class="nc" id="L158">                wholeWordCheckBox.isSelected(),</span>
+<span class="nc" id="L159">                stopWordsCheckBox.isSelected());</span>
+    }
+
+    private Button createIconButton(FontAwesomeSolid icon) {
+<span class="fc" id="L163">        FontIcon fontIcon = new FontIcon(icon);</span>
+<span class="fc" id="L164">        fontIcon.getStyleClass().add(&quot;text-muted&quot;);</span>
+
+<span class="fc" id="L166">        Button button = new Button();</span>
+<span class="fc" id="L167">        button.setGraphic(fontIcon);</span>
+
+<span class="fc" id="L169">        button.getStyleClass().add(&quot;icon-button&quot;);</span>
+<span class="fc" id="L170">        button.getStyleClass().add(&quot;search-navigation-button&quot;);</span>
+
+<span class="fc" id="L172">        return button;</span>
+    }
+
+    public void setOnSearch(SearchCallback callback) {
+<span class="fc" id="L176">        this.onSearch = callback;</span>
+<span class="fc" id="L177">    }</span>
+
+    public void setOnPreviousMatch(Runnable callback) {
+<span class="fc" id="L180">        this.onPreviousMatch = callback;</span>
+<span class="fc" id="L181">    }</span>
+
+    public void setOnNextMatch(Runnable callback) {
+<span class="fc" id="L184">        this.onNextMatch = callback;</span>
+<span class="fc" id="L185">    }</span>
+
+    public String getSearchText() {
+<span class="nc" id="L188">        return searchInput.getText();</span>
+    }
+
+    public SearchInput getSearchInput() {
+<span class="nc" id="L192">        return searchInput;</span>
+    }
+
+    public TrackedWordsList getTrackedWordsList() {
+<span class="fc" id="L196">        return trackedWordsList;</span>
+    }
+
+    public void setNoMatchesVisible(boolean isVisible) {
+<span class="fc" id="L200">        noMatchesLabel.setVisible(isVisible);</span>
+<span class="fc" id="L201">        noMatchesLabel.setManaged(isVisible);</span>
+<span class="fc" id="L202">    }</span>
+
+    public void reset() {
+<span class="nc" id="L205">        searchInput.textProperty().set(&quot;&quot;);</span>
+<span class="nc" id="L206">        trackedWordsList.reset();</span>
+<span class="nc" id="L207">    }</span>
+
+    @FunctionalInterface
+    public interface SearchCallback {
+        void onSearch(String term);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

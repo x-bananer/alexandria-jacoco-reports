@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Tour.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.view.components.shared.tour</a> &gt; <span class="el_source">Tour.java</span></div><h1>Tour.java</h1><pre class="source lang-java linenums">package com.alexandria.view.components.shared.tour;
+
+import java.util.List;
+import java.util.function.Supplier;
+
+import com.alexandria.service.LocalizationService;
+
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.shape.ClosePath;
+import javafx.scene.shape.FillRule;
+import javafx.scene.shape.LineTo;
+import javafx.scene.shape.MoveTo;
+import javafx.scene.shape.Path;
+import javafx.scene.shape.Rectangle;
+
+public class Tour extends StackPane {
+
+<span class="nc" id="L33">    public static final EventType&lt;Event&gt; START_EVENT = new EventType&lt;&gt;(Event.ANY, &quot;START_TOUR&quot;);</span>
+
+    public record Step(
+            String titleKey,
+            String descriptionKey,
+            Supplier&lt;Node&gt; target,
+            Runnable beforeShow,
+            boolean isBackAllowed,
+            StepOptions options) {
+
+        public Step(
+                String titleKey,
+                String descriptionKey,
+                Supplier&lt;Node&gt; target,
+                Runnable beforeShow,
+                boolean isBackAllowed) {
+<span class="nc" id="L49">            this(titleKey, descriptionKey, target, beforeShow, isBackAllowed, StepOptions.DEFAULT);</span>
+<span class="nc" id="L50">        }</span>
+
+<span class="nc" id="L52">        public Step {</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">            options = options == null ? StepOptions.DEFAULT : options;</span>
+<span class="nc" id="L54">        }</span>
+
+        public String title() {
+<span class="nc" id="L57">            return LocalizationService.getInstance().get(titleKey);</span>
+        }
+
+        public String description() {
+<span class="nc" id="L61">            return LocalizationService.getInstance().get(descriptionKey);</span>
+        }
+    }
+
+    public record StepOptions(
+            Supplier&lt;Node&gt; tooltipAnchor,
+            double heightRatio,
+            TooltipPosition tooltipPosition) {
+
+<span class="nc" id="L70">        public static final StepOptions DEFAULT = new StepOptions(null, 1, TooltipPosition.RIGHT);</span>
+
+        public StepOptions(Supplier&lt;Node&gt; tooltipAnchor) {
+<span class="nc" id="L73">            this(tooltipAnchor, 1, TooltipPosition.RIGHT);</span>
+<span class="nc" id="L74">        }</span>
+
+        public StepOptions(double heightRatio) {
+<span class="nc" id="L77">            this(null, heightRatio, TooltipPosition.RIGHT);</span>
+<span class="nc" id="L78">        }</span>
+
+        public StepOptions(Supplier&lt;Node&gt; tooltipAnchor, TooltipPosition tooltipPosition) {
+<span class="nc" id="L81">            this(tooltipAnchor, 1, tooltipPosition);</span>
+<span class="nc" id="L82">        }</span>
+
+<span class="nc" id="L84">        public StepOptions {</span>
+<span class="nc" id="L85">            heightRatio = Math.max(0, Math.min(1, heightRatio));</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">            tooltipPosition = tooltipPosition == null ? TooltipPosition.RIGHT : tooltipPosition;</span>
+<span class="nc" id="L87">        }</span>
+    }
+
+<span class="nc" id="L90">    public enum TooltipPosition { RIGHT, BELOW }</span>
+
+<span class="nc" id="L92">    private final Path dimOverlay = new Path();</span>
+<span class="nc" id="L93">    private final Rectangle inputBlocker = new Rectangle();</span>
+<span class="nc" id="L94">    private final Rectangle spotlight = new Rectangle();</span>
+<span class="nc" id="L95">    private final Rectangle secondarySpotlight = new Rectangle();</span>
+<span class="nc" id="L96">    private final VBox tooltip = new VBox(10);</span>
+<span class="nc" id="L97">    private final Label stepLabel = new Label();</span>
+<span class="nc" id="L98">    private final Label titleLabel = new Label();</span>
+<span class="nc" id="L99">    private final Label descriptionLabel = new Label();</span>
+<span class="nc" id="L100">    private final Button backButton = new Button();</span>
+<span class="nc" id="L101">    private final Button nextButton = new Button();</span>
+<span class="nc" id="L102">    private final Button skipButton = new Button();</span>
+
+<span class="nc" id="L104">    private List&lt;Step&gt; steps = List.of();</span>
+    private int currentStep;
+<span class="nc" id="L106">    private Runnable onClose = () -&gt; {};</span>
+<span class="nc" id="L107">    private final EventHandler&lt;KeyEvent&gt; keyEventBlocker = KeyEvent::consume;</span>
+    private boolean keyboardBlocked;
+
+<span class="nc" id="L110">    public Tour() {</span>
+<span class="nc" id="L111">        getStyleClass().add(&quot;tour&quot;);</span>
+<span class="nc" id="L112">        setVisible(false);</span>
+<span class="nc" id="L113">        setManaged(false);</span>
+<span class="nc" id="L114">        setMinSize(0, 0);</span>
+<span class="nc" id="L115">        setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);</span>
+<span class="nc" id="L116">        setPickOnBounds(true);</span>
+
+<span class="nc" id="L118">        dimOverlay.getStyleClass().add(&quot;tour-overlay&quot;);</span>
+<span class="nc" id="L119">        dimOverlay.setManaged(false);</span>
+<span class="nc" id="L120">        dimOverlay.setMouseTransparent(true);</span>
+<span class="nc" id="L121">        dimOverlay.setFillRule(FillRule.EVEN_ODD);</span>
+
+<span class="nc" id="L123">        inputBlocker.setManaged(false);</span>
+<span class="nc" id="L124">        inputBlocker.setFill(javafx.scene.paint.Color.rgb(0, 0, 0, 0.001));</span>
+<span class="nc" id="L125">        inputBlocker.widthProperty().bind(widthProperty());</span>
+<span class="nc" id="L126">        inputBlocker.heightProperty().bind(heightProperty());</span>
+<span class="nc" id="L127">        inputBlocker.addEventFilter(MouseEvent.ANY, MouseEvent::consume);</span>
+
+<span class="nc" id="L129">        spotlight.getStyleClass().add(&quot;tour-spotlight&quot;);</span>
+<span class="nc" id="L130">        spotlight.setManaged(false);</span>
+<span class="nc" id="L131">        spotlight.setMouseTransparent(true);</span>
+
+<span class="nc" id="L133">        secondarySpotlight.getStyleClass().add(&quot;tour-spotlight&quot;);</span>
+<span class="nc" id="L134">        secondarySpotlight.setManaged(false);</span>
+<span class="nc" id="L135">        secondarySpotlight.setMouseTransparent(true);</span>
+<span class="nc" id="L136">        secondarySpotlight.setVisible(false);</span>
+
+<span class="nc" id="L138">        configureTooltip();</span>
+<span class="nc" id="L139">        getChildren().addAll(</span>
+                dimOverlay, inputBlocker, spotlight, secondarySpotlight, tooltip);
+
+<span class="nc" id="L142">        LocalizationService.getInstance().addListener(locale -&gt; refreshText());</span>
+<span class="nc" id="L143">    }</span>
+
+    private void configureTooltip() {
+<span class="nc" id="L146">        tooltip.getStyleClass().add(&quot;tour-tooltip&quot;);</span>
+<span class="nc" id="L147">        tooltip.setManaged(false);</span>
+<span class="nc" id="L148">        tooltip.setMouseTransparent(false);</span>
+<span class="nc" id="L149">        tooltip.setPrefWidth(380);</span>
+
+<span class="nc" id="L151">        stepLabel.getStyleClass().add(&quot;tour-step&quot;);</span>
+<span class="nc" id="L152">        titleLabel.getStyleClass().add(&quot;heading-md&quot;);</span>
+<span class="nc" id="L153">        descriptionLabel.getStyleClass().add(&quot;tour-description&quot;);</span>
+<span class="nc" id="L154">        descriptionLabel.setWrapText(true);</span>
+<span class="nc" id="L155">        descriptionLabel.setMinWidth(0);</span>
+<span class="nc" id="L156">        descriptionLabel.setMaxWidth(Double.MAX_VALUE);</span>
+
+<span class="nc" id="L158">        Region spacer = new Region();</span>
+<span class="nc" id="L159">        HBox.setHgrow(spacer, Priority.ALWAYS);</span>
+
+<span class="nc" id="L161">        backButton.getStyleClass().addAll(&quot;button&quot;, &quot;secondary&quot;);</span>
+<span class="nc" id="L162">        nextButton.getStyleClass().addAll(&quot;button&quot;, &quot;primary&quot;);</span>
+<span class="nc" id="L163">        nextButton.getStyleClass().add(&quot;tour-next&quot;);</span>
+<span class="nc" id="L164">        skipButton.getStyleClass().add(&quot;tour-skip&quot;);</span>
+
+<span class="nc" id="L166">        backButton.setOnAction(event -&gt; showStep(currentStep - 1));</span>
+<span class="nc" id="L167">        nextButton.setOnAction(event -&gt; {</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">            if (currentStep == steps.size() - 1) {</span>
+<span class="nc" id="L169">                finish();</span>
+            } else {
+<span class="nc" id="L171">                showStep(currentStep + 1);</span>
+            }
+<span class="nc" id="L173">        });</span>
+<span class="nc" id="L174">        skipButton.setOnAction(event -&gt; finish());</span>
+
+<span class="nc" id="L176">        HBox actions = new HBox(8, backButton, spacer, skipButton, nextButton);</span>
+<span class="nc" id="L177">        tooltip.getChildren().addAll(stepLabel, titleLabel, descriptionLabel, actions);</span>
+
+<span class="nc" id="L179">        refreshText();</span>
+<span class="nc" id="L180">    }</span>
+
+    public void refreshText() {
+<span class="nc" id="L183">        LocalizationService i18n = LocalizationService.getInstance();</span>
+<span class="nc" id="L184">        backButton.setText(i18n.get(&quot;tour.back&quot;));</span>
+<span class="nc" id="L185">        skipButton.setText(i18n.get(&quot;tour.skip&quot;));</span>
+<span class="nc bnc" id="L186" title="All 8 branches missed.">        if (steps != null &amp;&amp; !steps.isEmpty() &amp;&amp; currentStep &gt;= 0 &amp;&amp; currentStep &lt; steps.size()) {</span>
+<span class="nc" id="L187">            Step step = steps.get(currentStep);</span>
+<span class="nc" id="L188">            stepLabel.setText(i18n.get(&quot;tour.step&quot;)</span>
+<span class="nc" id="L189">                    .replace(&quot;{current}&quot;, String.valueOf(currentStep + 1))</span>
+<span class="nc" id="L190">                    .replace(&quot;{total}&quot;, String.valueOf(steps.size())));</span>
+<span class="nc" id="L191">            titleLabel.setText(step.title());</span>
+<span class="nc" id="L192">            descriptionLabel.setText(step.description());</span>
+<span class="nc bnc" id="L193" title="All 2 branches missed.">            nextButton.setText(currentStep == steps.size() - 1 ? i18n.get(&quot;tour.finish&quot;) : i18n.get(&quot;tour.next&quot;));</span>
+        }
+<span class="nc" id="L195">    }</span>
+
+    public void start(List&lt;Step&gt; steps, Runnable onClose) {
+<span class="nc bnc" id="L198" title="All 4 branches missed.">        if (steps == null || steps.isEmpty()) {</span>
+<span class="nc" id="L199">            return;</span>
+        }
+
+<span class="nc" id="L202">        this.steps = List.copyOf(steps);</span>
+<span class="nc bnc" id="L203" title="All 2 branches missed.">        this.onClose = onClose == null ? () -&gt; {} : onClose;</span>
+<span class="nc" id="L204">        setVisible(true);</span>
+<span class="nc" id="L205">        setManaged(true);</span>
+<span class="nc" id="L206">        toFront();</span>
+<span class="nc" id="L207">        blockKeyboardInput();</span>
+<span class="nc" id="L208">        showStep(0);</span>
+<span class="nc" id="L209">    }</span>
+
+    private void blockKeyboardInput() {
+<span class="nc bnc" id="L212" title="All 4 branches missed.">        if (getScene() != null &amp;&amp; !keyboardBlocked) {</span>
+<span class="nc" id="L213">            getScene().addEventFilter(KeyEvent.ANY, keyEventBlocker);</span>
+<span class="nc" id="L214">            keyboardBlocked = true;</span>
+        }
+<span class="nc" id="L216">    }</span>
+
+    private void showStep(int index) {
+<span class="nc bnc" id="L219" title="All 4 branches missed.">        if (index &lt; 0 || index &gt;= steps.size()) {</span>
+<span class="nc" id="L220">            return;</span>
+        }
+
+<span class="nc" id="L223">        currentStep = index;</span>
+<span class="nc" id="L224">        Step step = steps.get(index);</span>
+<span class="nc bnc" id="L225" title="All 2 branches missed.">        if (step.beforeShow() != null) {</span>
+<span class="nc" id="L226">            step.beforeShow().run();</span>
+        }
+
+<span class="nc" id="L229">        toFront();</span>
+
+<span class="nc" id="L231">        refreshText();</span>
+<span class="nc bnc" id="L232" title="All 4 branches missed.">        backButton.setDisable(index == 0 || !step.isBackAllowed());</span>
+
+<span class="nc" id="L234">        Platform.runLater(() -&gt; {</span>
+<span class="nc bnc" id="L235" title="All 4 branches missed.">            if (!isVisible() || currentStep != index) {</span>
+<span class="nc" id="L236">                return;</span>
+            }
+<span class="nc" id="L238">            toFront();</span>
+<span class="nc" id="L239">            tooltip.toFront();</span>
+<span class="nc" id="L240">            Node target = step.target().get();</span>
+<span class="nc" id="L241">            StepOptions options = step.options();</span>
+<span class="nc bnc" id="L242" title="All 2 branches missed.">            Node tooltipAnchor = options.tooltipAnchor() == null</span>
+<span class="nc" id="L243">                    ? target</span>
+<span class="nc" id="L244">                    : options.tooltipAnchor().get();</span>
+<span class="nc" id="L245">            positionFor(target, tooltipAnchor, options);</span>
+<span class="nc" id="L246">        });</span>
+<span class="nc" id="L247">    }</span>
+
+    private void positionFor(Node target, Node tooltipAnchor, StepOptions options) {
+<span class="nc bnc" id="L250" title="All 4 branches missed.">        if (target == null || target.getScene() == null) {</span>
+<span class="nc" id="L251">            return;</span>
+        }
+
+<span class="nc" id="L254">        Bounds targetBounds = target.localToScene(target.getBoundsInLocal());</span>
+<span class="nc" id="L255">        Point2D topLeft = sceneToLocal(targetBounds.getMinX(), targetBounds.getMinY());</span>
+<span class="nc" id="L256">        double padding = 8;</span>
+
+<span class="nc" id="L258">        double holeX = Math.max(0, topLeft.getX() - padding);</span>
+<span class="nc" id="L259">        double holeY = Math.max(0, topLeft.getY() - padding);</span>
+<span class="nc" id="L260">        double visibleTargetWidth = targetBounds.getWidth();</span>
+<span class="nc" id="L261">        double visibleTargetHeight = targetBounds.getHeight() * options.heightRatio();</span>
+<span class="nc" id="L262">        double holeWidth = Math.min(getWidth() - holeX, visibleTargetWidth + padding * 2);</span>
+<span class="nc" id="L263">        double holeHeight = Math.min(getHeight() - holeY, visibleTargetHeight + padding * 2);</span>
+
+<span class="nc" id="L265">        spotlight.setX(holeX);</span>
+<span class="nc" id="L266">        spotlight.setY(holeY);</span>
+<span class="nc" id="L267">        spotlight.setWidth(holeWidth);</span>
+<span class="nc" id="L268">        spotlight.setHeight(holeHeight);</span>
+<span class="nc" id="L269">        Hole secondaryHole = layoutSecondarySpotlight(tooltipAnchor, target);</span>
+<span class="nc" id="L270">        layoutDimOverlay(new Hole(holeX, holeY, holeWidth, holeHeight), secondaryHole);</span>
+
+<span class="nc" id="L272">        tooltip.applyCss();</span>
+<span class="nc" id="L273">        tooltip.autosize();</span>
+
+<span class="nc bnc" id="L275" title="All 4 branches missed.">        Bounds anchorBounds = tooltipAnchor == null || tooltipAnchor.getScene() == null</span>
+<span class="nc" id="L276">                ? targetBounds</span>
+<span class="nc" id="L277">                : tooltipAnchor.localToScene(tooltipAnchor.getBoundsInLocal());</span>
+<span class="nc" id="L278">        Point2D anchorTopLeft = sceneToLocal(anchorBounds.getMinX(), anchorBounds.getMinY());</span>
+<span class="nc bnc" id="L279" title="All 2 branches missed.">        double anchorWidth = tooltipAnchor == target</span>
+<span class="nc" id="L280">                ? visibleTargetWidth</span>
+<span class="nc" id="L281">                : anchorBounds.getWidth();</span>
+
+        double tooltipX;
+        double tooltipY;
+<span class="nc bnc" id="L285" title="All 2 branches missed.">        if (options.tooltipPosition() == TooltipPosition.BELOW) {</span>
+<span class="nc" id="L286">            tooltipX = Math.max(16, Math.min(</span>
+<span class="nc" id="L287">                    anchorTopLeft.getX() + anchorWidth - tooltip.getWidth(),</span>
+<span class="nc" id="L288">                    getWidth() - tooltip.getWidth() - 16));</span>
+<span class="nc" id="L289">            tooltipY = Math.max(16, Math.min(</span>
+<span class="nc" id="L290">                    anchorTopLeft.getY() + anchorBounds.getHeight() + 20,</span>
+<span class="nc" id="L291">                    getHeight() - tooltip.getHeight() - 16));</span>
+        } else {
+<span class="nc" id="L293">            tooltipX = anchorTopLeft.getX() + anchorWidth + 20;</span>
+<span class="nc bnc" id="L294" title="All 2 branches missed.">            if (tooltipX + tooltip.getWidth() &gt; getWidth()) {</span>
+<span class="nc" id="L295">                tooltipX = anchorTopLeft.getX() - tooltip.getWidth() - 20;</span>
+            }
+<span class="nc bnc" id="L297" title="All 2 branches missed.">            if (tooltipX &lt; 16) {</span>
+<span class="nc" id="L298">                tooltipX = Math.max(16, getWidth() - tooltip.getWidth() - 16);</span>
+            }
+<span class="nc" id="L300">            tooltipY = Math.max(16, Math.min(</span>
+<span class="nc" id="L301">                    anchorTopLeft.getY(), getHeight() - tooltip.getHeight() - 16));</span>
+        }
+<span class="nc" id="L303">        tooltip.relocate(tooltipX, tooltipY);</span>
+<span class="nc" id="L304">    }</span>
+
+    private Hole layoutSecondarySpotlight(Node tooltipAnchor, Node target) {
+<span class="nc bnc" id="L307" title="All 6 branches missed.">        if (tooltipAnchor == null || tooltipAnchor == target || tooltipAnchor.getScene() == null) {</span>
+<span class="nc" id="L308">            secondarySpotlight.setVisible(false);</span>
+<span class="nc" id="L309">            return null;</span>
+        }
+
+<span class="nc" id="L312">        Bounds bounds = tooltipAnchor.localToScene(tooltipAnchor.getBoundsInLocal());</span>
+<span class="nc" id="L313">        Point2D topLeft = sceneToLocal(bounds.getMinX(), bounds.getMinY());</span>
+<span class="nc" id="L314">        double padding = 6;</span>
+
+<span class="nc" id="L316">        double holeX = Math.max(0, topLeft.getX() - padding);</span>
+<span class="nc" id="L317">        double holeY = Math.max(0, topLeft.getY() - padding);</span>
+<span class="nc" id="L318">        double width = Math.min(getWidth() - holeX, bounds.getWidth() + padding * 2);</span>
+<span class="nc" id="L319">        double height = Math.min(getHeight() - holeY, bounds.getHeight() + padding * 2);</span>
+
+<span class="nc" id="L321">        secondarySpotlight.setX(holeX);</span>
+<span class="nc" id="L322">        secondarySpotlight.setY(holeY);</span>
+<span class="nc" id="L323">        secondarySpotlight.setWidth(width);</span>
+<span class="nc" id="L324">        secondarySpotlight.setHeight(height);</span>
+<span class="nc" id="L325">        secondarySpotlight.setVisible(true);</span>
+<span class="nc" id="L326">        return new Hole(holeX, holeY, width, height);</span>
+    }
+
+    private void layoutDimOverlay(Hole primaryHole, Hole secondaryHole) {
+<span class="nc" id="L330">        dimOverlay.getElements().clear();</span>
+<span class="nc" id="L331">        addRectanglePath(0, 0, getWidth(), getHeight());</span>
+<span class="nc" id="L332">        addRectanglePath(primaryHole.x(), primaryHole.y(), primaryHole.width(), primaryHole.height());</span>
+<span class="nc bnc" id="L333" title="All 2 branches missed.">        if (secondaryHole != null) {</span>
+<span class="nc" id="L334">            addRectanglePath(</span>
+<span class="nc" id="L335">                    secondaryHole.x(),</span>
+<span class="nc" id="L336">                    secondaryHole.y(),</span>
+<span class="nc" id="L337">                    secondaryHole.width(),</span>
+<span class="nc" id="L338">                    secondaryHole.height());</span>
+        }
+<span class="nc" id="L340">    }</span>
+
+    private void addRectanglePath(double x, double y, double width, double height) {
+<span class="nc" id="L343">        dimOverlay.getElements().addAll(</span>
+                new MoveTo(x, y),
+                new LineTo(x + width, y),
+                new LineTo(x + width, y + height),
+                new LineTo(x, y + height),
+                new ClosePath());
+<span class="nc" id="L349">    }</span>
+
+<span class="nc" id="L351">    private record Hole(double x, double y, double width, double height) {}</span>
+
+    private void finish() {
+<span class="nc bnc" id="L354" title="All 4 branches missed.">        if (getScene() != null &amp;&amp; keyboardBlocked) {</span>
+<span class="nc" id="L355">            getScene().removeEventFilter(KeyEvent.ANY, keyEventBlocker);</span>
+<span class="nc" id="L356">            keyboardBlocked = false;</span>
+        }
+<span class="nc" id="L358">        setVisible(false);</span>
+<span class="nc" id="L359">        setManaged(false);</span>
+<span class="nc" id="L360">        onClose.run();</span>
+<span class="nc" id="L361">        steps = List.of();</span>
+<span class="nc" id="L362">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchiveController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">Alexandria - Text Analysis Tool</a> &gt; <a href="index.source.html" class="el_package">com.alexandria.controller</a> &gt; <span class="el_source">ArchiveController.java</span></div><h1>ArchiveController.java</h1><pre class="source lang-java linenums">package com.alexandria.controller;
+
+import com.alexandria.dao.TermComparisonDAO;
+import com.alexandria.dao.TermComparisonTextDAO;
+import com.alexandria.dao.TextComparisonDAO;
+import com.alexandria.dao.TextComparisonTextDAO;
+import com.alexandria.dao.TextDAO;
+import com.alexandria.model.TermComparison;
+import com.alexandria.model.TermComparisonText;
+import com.alexandria.model.Text;
+import com.alexandria.model.TextComparison;
+import com.alexandria.model.TextComparisonText;
+import com.alexandria.model.User;
+import com.alexandria.service.ArchiveTermAnalysisService;
+import com.alexandria.service.ArchiveTextAnalysisService;
+import com.alexandria.service.LocalizationService;
+import com.alexandria.service.analysis.TermComparisonResult;
+import com.alexandria.service.analysis.TextComparisonResult;
+import com.alexandria.utils.JsonMapper;
+import com.alexandria.model.ArchiveComparison;
+import com.alexandria.view.components.shared.modal.ErrorAlert;
+import com.alexandria.view.screens.ArchiveScreen;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public class ArchiveController {
+
+    private final ArchiveTextAnalysisService archiveTextAnalysisService;
+    private final ArchiveTermAnalysisService archiveTermAnalysisService;
+
+    private final TextComparisonDAO textComparisonDAO;
+    private final TextComparisonTextDAO textComparisonTextDAO;
+    private final TermComparisonDAO termComparisonDAO;
+    private final TermComparisonTextDAO termComparisonTextDAO;
+    private final TextDAO textDAO;
+
+    private final ArchiveScreen archiveScreen;
+<span class="fc" id="L41">    private final UserSessionController session = UserSessionController.getInstance();</span>
+
+    /**
+     * Normal constructor used by the application.
+     */
+    public ArchiveController(ArchiveScreen archiveScreen) {
+<span class="nc" id="L47">        this(</span>
+                new ArchiveTextAnalysisService(),
+                new ArchiveTermAnalysisService(),
+                new TextComparisonDAO(),
+                new TextComparisonTextDAO(),
+                new TermComparisonDAO(),
+                new TermComparisonTextDAO(),
+                new TextDAO(),
+                archiveScreen);
+<span class="nc" id="L56">    }</span>
+
+    /**
+     * Constructor used for testing.
+     *
+     * Allows DAOs and services to be replaced with Mockito mocks.
+     */
+    ArchiveController(
+            ArchiveTextAnalysisService archiveTextAnalysisService,
+            ArchiveTermAnalysisService archiveTermAnalysisService,
+            TextComparisonDAO textComparisonDAO,
+            TextComparisonTextDAO textComparisonTextDAO,
+            TermComparisonDAO termComparisonDAO,
+            TermComparisonTextDAO termComparisonTextDAO,
+            TextDAO textDAO,
+<span class="fc" id="L71">            ArchiveScreen archiveScreen) {</span>
+
+<span class="fc" id="L73">        this.archiveTextAnalysisService = archiveTextAnalysisService;</span>
+<span class="fc" id="L74">        this.archiveTermAnalysisService = archiveTermAnalysisService;</span>
+
+<span class="fc" id="L76">        this.textComparisonDAO = textComparisonDAO;</span>
+<span class="fc" id="L77">        this.textComparisonTextDAO = textComparisonTextDAO;</span>
+<span class="fc" id="L78">        this.termComparisonDAO = termComparisonDAO;</span>
+<span class="fc" id="L79">        this.termComparisonTextDAO = termComparisonTextDAO;</span>
+<span class="fc" id="L80">        this.textDAO = textDAO;</span>
+
+<span class="fc" id="L82">        this.archiveScreen = archiveScreen;</span>
+
+<span class="fc" id="L84">        archiveScreen.setOnShown(this::loadAnalyses);</span>
+
+<span class="fc" id="L86">        archiveScreen.setOnDeleteTextAnalysis(this::deleteTextAnalysis);</span>
+<span class="fc" id="L87">        archiveScreen.setOnDeleteTermAnalysis(this::deleteTermAnalysis);</span>
+<span class="fc" id="L88">        archiveScreen.setOnDeleteTextComparison(this::deleteTextComparison);</span>
+<span class="fc" id="L89">        archiveScreen.setOnDeleteTermComparison(this::deleteTermComparison);</span>
+
+<span class="fc" id="L91">        session.addListener(user -&gt; loadAnalyses());</span>
+<span class="fc" id="L92">    }</span>
+
+    void loadAnalyses() {
+<span class="fc" id="L95">        User user = session.getCurrentUser();</span>
+
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L98">            archiveScreen.showSignInMessage();</span>
+<span class="fc" id="L99">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L103">            archiveScreen.setTextAnalyses(</span>
+<span class="fc" id="L104">                    archiveTextAnalysisService.findAllByUserId(user.getId()));</span>
+
+<span class="fc" id="L106">            archiveScreen.setTermAnalyses(</span>
+<span class="fc" id="L107">                    archiveTermAnalysisService.findAllByUserId(user.getId()));</span>
+
+<span class="fc" id="L109">            archiveScreen.setTextComparisons(</span>
+<span class="fc" id="L110">                    loadTextComparisons(user.getId()));</span>
+
+<span class="fc" id="L112">            archiveScreen.setTermComparisons(</span>
+<span class="fc" id="L113">                    loadTermComparisons(user.getId()));</span>
+
+<span class="nc" id="L115">        } catch (SQLException | RuntimeException e) {</span>
+<span class="nc" id="L116">            System.err.println(&quot;Could not load archive: &quot; + e.getMessage());</span>
+<span class="nc" id="L117">            ErrorAlert.show(LocalizationService.getInstance().get(&quot;sm.couldNotLoadSavedAnalyses&quot;));</span>
+
+<span class="nc" id="L119">            archiveScreen.setTextAnalyses(List.of());</span>
+<span class="nc" id="L120">            archiveScreen.setTermAnalyses(List.of());</span>
+<span class="nc" id="L121">            archiveScreen.setTextComparisons(List.of());</span>
+<span class="nc" id="L122">            archiveScreen.setTermComparisons(List.of());</span>
+<span class="fc" id="L123">        }</span>
+<span class="fc" id="L124">    }</span>
+
+    private List&lt;ArchiveComparison&gt; loadTextComparisons(int userId)
+            throws SQLException {
+
+<span class="fc" id="L129">        List&lt;ArchiveComparison&gt; comparisons = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        for (TextComparison comparison : textComparisonDAO.findAllByUserId(userId)) {</span>
+
+            TextComparisonResult result;
+
+            try {
+<span class="pc" id="L136">                result = JsonMapper.fromJson(</span>
+<span class="fc" id="L137">                        comparison.getComparisonData(),</span>
+                        TextComparisonResult.class);
+<span class="fc" id="L139">            } catch (RuntimeException e) {</span>
+<span class="fc" id="L140">                logSkipped(&quot;text comparison&quot;, comparison.getId(), e);</span>
+<span class="fc" id="L141">                continue;</span>
+<span class="nc" id="L142">            }</span>
+
+<span class="nc" id="L144">            List&lt;Integer&gt; textIds = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L146" title="All 2 branches missed.">            for (TextComparisonText link : textComparisonTextDAO.findAllByComparisonId(</span>
+<span class="nc" id="L147">                    comparison.getId())) {</span>
+
+<span class="nc" id="L149">                textIds.add(link.getTextId());</span>
+<span class="nc" id="L150">            }</span>
+
+<span class="nc" id="L152">            List&lt;Text&gt; texts = findTexts(textIds);</span>
+
+<span class="nc" id="L154">            comparisons.add(new ArchiveComparison(</span>
+<span class="nc" id="L155">                    comparison.getId(),</span>
+<span class="nc" id="L156">                    joinTitles(texts),</span>
+<span class="nc" id="L157">                    joinFileNames(texts),</span>
+                    null,
+<span class="nc" id="L159">                    comparison.getCreatedAt(),</span>
+                    result,
+                    null));
+<span class="nc" id="L162">        }</span>
+
+<span class="fc" id="L164">        return comparisons;</span>
+    }
+
+    private List&lt;ArchiveComparison&gt; loadTermComparisons(int userId)
+            throws SQLException {
+
+<span class="fc" id="L170">        List&lt;ArchiveComparison&gt; comparisons = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        for (TermComparison comparison : termComparisonDAO.findAllByUserId(userId)) {</span>
+
+            TermComparisonResult result;
+
+            try {
+<span class="pc" id="L177">                result = JsonMapper.fromJson(</span>
+<span class="fc" id="L178">                        comparison.getComparisonData(),</span>
+                        TermComparisonResult.class);
+<span class="fc" id="L180">            } catch (RuntimeException e) {</span>
+<span class="fc" id="L181">                logSkipped(&quot;term comparison&quot;, comparison.getId(), e);</span>
+<span class="fc" id="L182">                continue;</span>
+<span class="nc" id="L183">            }</span>
+
+<span class="nc" id="L185">            List&lt;Integer&gt; textIds = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L187" title="All 2 branches missed.">            for (TermComparisonText link : termComparisonTextDAO.findAllByComparisonId(</span>
+<span class="nc" id="L188">                    comparison.getId())) {</span>
+
+<span class="nc" id="L190">                textIds.add(link.getTextId());</span>
+<span class="nc" id="L191">            }</span>
+
+<span class="nc" id="L193">            List&lt;Text&gt; texts = findTexts(textIds);</span>
+
+<span class="nc" id="L195">            comparisons.add(new ArchiveComparison(</span>
+<span class="nc" id="L196">                    comparison.getId(),</span>
+<span class="nc" id="L197">                    joinTitles(texts),</span>
+<span class="nc" id="L198">                    joinFileNames(texts),</span>
+<span class="nc" id="L199">                    comparison.getTerm(),</span>
+<span class="nc" id="L200">                    comparison.getCreatedAt(),</span>
+                    null,
+                    result));
+<span class="nc" id="L203">        }</span>
+
+<span class="fc" id="L205">        return comparisons;</span>
+    }
+
+    /**
+     * One unreadable saved row must not blank the whole archive.
+     * Log the real cause and carry on with the remaining rows.
+     */
+    private void logSkipped(String kind, Integer id, RuntimeException e) {
+<span class="pc bpc" id="L213" title="1 of 2 branches missed.">        Throwable cause = e.getCause() != null ? e.getCause() : e;</span>
+
+<span class="fc" id="L215">        System.err.println(</span>
+<span class="fc" id="L216">                &quot;Skipping unreadable saved &quot; + kind + &quot; &quot; + id + &quot;: &quot; + cause.getMessage());</span>
+<span class="fc" id="L217">    }</span>
+
+    private List&lt;Text&gt; findTexts(List&lt;Integer&gt; textIds)
+            throws SQLException {
+
+<span class="nc" id="L222">        List&lt;Text&gt; texts = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        for (Integer textId : textIds) {</span>
+<span class="nc" id="L225">            Text text = textDAO.findById(textId);</span>
+
+<span class="nc bnc" id="L227" title="All 2 branches missed.">            if (text != null) {</span>
+<span class="nc" id="L228">                texts.add(text);</span>
+            }
+<span class="nc" id="L230">        }</span>
+
+<span class="nc" id="L232">        return texts;</span>
+    }
+
+    private String joinTitles(List&lt;Text&gt; texts) {
+<span class="nc" id="L236">        List&lt;String&gt; titles = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L238" title="All 2 branches missed.">        for (Text text : texts) {</span>
+<span class="nc bnc" id="L239" title="All 2 branches missed.">            boolean hasTitle = text.getTitle() != null &amp;&amp;</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">                    !text.getTitle().isBlank();</span>
+
+<span class="nc" id="L242">            titles.add(</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">                    hasTitle</span>
+<span class="nc" id="L244">                            ? text.getTitle()</span>
+<span class="nc" id="L245">                            : text.getFileName());</span>
+<span class="nc" id="L246">        }</span>
+
+<span class="nc" id="L248">        return String.join(&quot; vs &quot;, titles);</span>
+    }
+
+    private String joinFileNames(List&lt;Text&gt; texts) {
+<span class="nc" id="L252">        List&lt;String&gt; names = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        for (Text text : texts) {</span>
+<span class="nc" id="L255">            names.add(text.getFileName());</span>
+<span class="nc" id="L256">        }</span>
+
+<span class="nc" id="L258">        return String.join(&quot; · &quot;, names);</span>
+    }
+
+    void deleteTextAnalysis(Integer id) {
+<span class="fc" id="L262">        User user = session.getCurrentUser();</span>
+
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L265">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L269">            archiveTextAnalysisService.deleteById(id, user.getId());</span>
+<span class="fc" id="L270">            loadAnalyses();</span>
+
+<span class="nc" id="L272">        } catch (SQLException | IllegalArgumentException e) {</span>
+<span class="nc" id="L273">            System.err.println(</span>
+<span class="nc" id="L274">                    &quot;Could not delete text analysis: &quot; + e.getMessage());</span>
+
+<span class="nc" id="L276">            ErrorAlert.show(LocalizationService.getInstance().get(&quot;sm.couldNotDeleteTextAnalysis&quot;));</span>
+<span class="fc" id="L277">        }</span>
+<span class="fc" id="L278">    }</span>
+
+    void deleteTermAnalysis(Integer id) {
+<span class="fc" id="L281">        User user = session.getCurrentUser();</span>
+
+<span class="fc bfc" id="L283" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L284">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L288">            archiveTermAnalysisService.deleteById(id, user.getId());</span>
+<span class="fc" id="L289">            loadAnalyses();</span>
+
+<span class="nc" id="L291">        } catch (SQLException | IllegalArgumentException e) {</span>
+<span class="nc" id="L292">            System.err.println(</span>
+<span class="nc" id="L293">                    &quot;Could not delete term analysis: &quot; + e.getMessage());</span>
+
+<span class="nc" id="L295">            ErrorAlert.show(LocalizationService.getInstance().get(&quot;sm.couldNotDeleteTermAnalysis&quot;));</span>
+<span class="fc" id="L296">        }</span>
+<span class="fc" id="L297">    }</span>
+
+    void deleteTextComparison(Integer id) {
+<span class="fc" id="L300">        User user = session.getCurrentUser();</span>
+
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L303">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L307">            TextComparison comparison = textComparisonDAO.findById(id);</span>
+
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">            if (comparison == null ||</span>
+<span class="fc bfc" id="L310" title="All 2 branches covered.">                    !Objects.equals(user.getId(), comparison.getUserId())) {</span>
+
+<span class="fc" id="L312">                throw new IllegalArgumentException(</span>
+                        &quot;Text comparison does not belong to the provided user.&quot;);
+            }
+
+<span class="fc bfc" id="L316" title="All 2 branches covered.">            for (TextComparisonText link : textComparisonTextDAO.findAllByComparisonId(id)) {</span>
+
+<span class="fc" id="L318">                textComparisonTextDAO.delete(</span>
+<span class="fc" id="L319">                        id,</span>
+<span class="fc" id="L320">                        link.getTextId());</span>
+<span class="fc" id="L321">            }</span>
+
+<span class="fc" id="L323">            textComparisonDAO.delete(id);</span>
+<span class="fc" id="L324">            loadAnalyses();</span>
+
+<span class="fc" id="L326">        } catch (SQLException | IllegalArgumentException e) {</span>
+<span class="fc" id="L327">            System.err.println(</span>
+<span class="fc" id="L328">                    &quot;Could not delete text comparison: &quot; + e.getMessage());</span>
+
+<span class="fc" id="L330">            ErrorAlert.show(LocalizationService.getInstance().get(&quot;sm.couldNotDeleteTextComparison&quot;));</span>
+<span class="fc" id="L331">        }</span>
+<span class="fc" id="L332">    }</span>
+
+    void deleteTermComparison(Integer id) {
+<span class="fc" id="L335">        User user = session.getCurrentUser();</span>
+
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        if (user == null) {</span>
+<span class="fc" id="L338">            return;</span>
+        }
+
+        try {
+<span class="fc" id="L342">            TermComparison comparison = termComparisonDAO.findById(id);</span>
+
+<span class="pc bpc" id="L344" title="1 of 2 branches missed.">            if (comparison == null ||</span>
+<span class="fc bfc" id="L345" title="All 2 branches covered.">                    !Objects.equals(user.getId(), comparison.getUserId())) {</span>
+
+<span class="fc" id="L347">                throw new IllegalArgumentException(</span>
+                        &quot;Term comparison does not belong to the provided user.&quot;);
+            }
+
+<span class="fc bfc" id="L351" title="All 2 branches covered.">            for (TermComparisonText link : termComparisonTextDAO.findAllByComparisonId(id)) {</span>
+
+<span class="fc" id="L353">                termComparisonTextDAO.delete(</span>
+<span class="fc" id="L354">                        id,</span>
+<span class="fc" id="L355">                        link.getTextId());</span>
+<span class="fc" id="L356">            }</span>
+
+<span class="fc" id="L358">            termComparisonDAO.delete(id);</span>
+<span class="fc" id="L359">            loadAnalyses();</span>
+
+<span class="fc" id="L361">        } catch (SQLException | IllegalArgumentException e) {</span>
+<span class="fc" id="L362">            System.err.println(</span>
+<span class="fc" id="L363">                    &quot;Could not delete term comparison: &quot; + e.getMessage());</span>
+
+<span class="fc" id="L365">            ErrorAlert.show(LocalizationService.getInstance().get(&quot;sm.couldNotDeleteTermComparison&quot;));</span>
+<span class="fc" id="L366">        }</span>
+<span class="fc" id="L367">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
